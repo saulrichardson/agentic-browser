@@ -1,0 +1,31 @@
+{
+  "protocol": "exact-cache-v1",
+  "source": {
+    "commit": "fb8774a79f7138415cb6d48d5fc85c632bfcdc0f",
+    "tag": "b13001",
+    "url": "https://github.com/ggml-org/llama.cpp/archive/fb8774a79f7138415cb6d48d5fc85c632bfcdc0f.tar.gz",
+    "archive_sha256": "1a298e9d092e74b772d7f26a805d3425966245e6c531c9fa55271c455bbcd131"
+  },
+  "patch_sha256": "9778d08deb95b1cd694e4a22ec5c34046cad7732ea8cde93c8c6f5f8549c5a3c",
+  "model_manifest_sha256": "2c8347e6427efee0b82529dddc0aa39dc78dcd707764b603e011255f242b65c4",
+  "cuda": "13.0.2",
+  "cuda_architecture": 120,
+  "cmake": "3.31.10",
+  "slots": 1,
+  "context_target": 32768,
+  "state_precision": {
+    "k": "f16",
+    "v": "f16"
+  },
+  "image_tokens": {
+    "min": 1024,
+    "max": 2048
+  },
+  "ctx_checkpoints": 2,
+  "speculative_decoding": false,
+  "context_shift": false,
+  "prompt_cache_ram_mib": 0,
+  "checkpoint_policy": "explicit-notes-plus-first-following-complete-media; changed-explicit-plan-recomputes",
+  "prefill_partition_policy": "fixed-batch-cuts-and-explicit-notes-media-fences; no-moving-automatic-cuts",
+  "live_generated_state_reuse": false
+}

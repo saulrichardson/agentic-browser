@@ -1,0 +1,11 @@
+{
+  "maxOutputTokens": 4096,
+  "treeLimit": 12000,
+  "caps": {
+    "actions": 160,
+    "inferences": 70,
+    "wallSeconds": 1200
+  },
+  "reasoningEffort": "low",
+  "reasoningBudget": 768
+}

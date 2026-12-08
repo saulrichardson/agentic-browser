@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A Browser Agent Built for a Laptop — poster</title>
+<style>
+  @page { size: 36in 24in; margin: 0; }
+  :root {
+    --ink: #1c1f26;
+    --muted: #5b6474;
+    --line: #e3ded5;
+    --paper: #f6f3ee;
+    --card: #ffffff;
+    --crimson: #a51c30;
+    --teal: #0e7c86;
+    --amber: #d99a00;
+    --purple: #6b4fa1;
+    --blue: #2f6fd6;
+    --slate: #8a93a3;
+    --navy: #1f3a5f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 36in; height: 24in; }
+  body {
+    font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .poster {
+    width: 36in; height: 24in;
+    padding: 0.45in 0.6in 0.4in;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    row-gap: 0.2in;
+  }
+
+  /* ---------- Title band ---------- */
+  .title-band {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    border-bottom: 6pt solid var(--crimson);
+    padding-bottom: 0.18in;
+  }
+  h1 {
+    margin: 0;
+    font-size: 80pt;
+    line-height: 0.95;
+    font-weight: 700;
+    letter-spacing: -1.5pt;
+  }
+  h1 .dot { color: var(--crimson); }
+  .subtitle {
+    margin: 0.1in 0 0;
+    font-size: 31pt;
+    line-height: 1.25;
+    max-width: 28.5in;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .byline {
+    text-align: right;
+    font-size: 30pt;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .byline span { display: block; font-weight: 500; color: var(--muted); font-size: 26pt; }
+
+  /* ---------- Lead + stats ---------- */
+  .lead-row {
+    display: grid;
+    grid-template-columns: 14fr 20.4fr;
+    column-gap: 0.42in;
+    align-items: center;
+  }
+  .lead { font-size: 25pt; line-height: 1.32; }
+  .lead .tag {
+    display: inline-block; vertical-align: 3pt; margin-right: 0.14in;
+    font-size: 17pt; font-weight: 700; letter-spacing: 2pt; text-transform: uppercase;
+    color: #fff; background: var(--ink); padding: 0.05in 0.16in; border-radius: 0.07in;
+  }
+  .lead b { font-weight: 700; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.16in; }
+  .stat {
+    background: #fff; border: 2.5pt solid var(--line); border-radius: 0.18in;
+    padding: 0.13in 0.12in 0.12in; text-align: center;
+  }
+  .stat .v { font-size: 52pt; font-weight: 700; line-height: 1; }
+  .stat .l { font-size: 17.5pt; line-height: 1.2; margin-top: 0.06in; color: #2a2e36; }
+
+  /* ---------- Columns ---------- */
+  .columns {
+    display: grid;
+    grid-template-columns: 14fr 20.4fr;
+    column-gap: 0.42in;
+    min-height: 0;
+  }
+  .col {
+    background: var(--card);
+    border: 2.5pt solid var(--line);
+    border-radius: 0.28in;
+    padding: 0.27in 0.4in 0.27in;
+    display: flex;
+    flex-direction: column;
+    gap: 0.16in;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .col-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.24in;
+    align-items: center;
+    padding-bottom: 0.12in;
+    border-bottom: 2.5pt solid var(--line);
+  }
+  .num {
+    width: 0.95in; height: 0.95in; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 50pt; font-weight: 700; color: #fff;
+  }
+  .col-head h2 { margin: 0; font-size: 54pt; line-height: 1.0; font-weight: 700; }
+  .col-head p { margin: 0.06in 0 0; font-size: 28pt; color: var(--muted); font-weight: 500; }
+
+  h3 {
+    margin: 0;
+    font-size: 34pt;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  h3 .k { font-weight: 700; }
+  p.body {
+    margin: 0.06in 0 0;
+    font-size: 24pt;
+    line-height: 1.32;
+    color: #2a2e36;
+  }
+  .block { display: flex; flex-direction: column; gap: 0.08in; }
+  svg { width: 100%; height: auto; display: block; }
+  .col:first-child .block > svg { width: 96%; margin-inline: auto; }
+  svg text { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+
+  .promises { display: grid; grid-template-columns: 1fr 1fr; gap: 0.22in; }
+  .promise {
+    border-radius: 0.16in; padding: 0.2in 0.26in;
+    background: #eef6f7; border-left: 10pt solid var(--teal);
+  }
+  .promise b { display: block; font-size: 29pt; font-weight: 700; color: var(--teal); }
+  .promise span { font-size: 22pt; line-height: 1.3; color: #2a2e36; }
+
+  .moves { display: flex; flex-direction: column; gap: 0.13in; }
+  .move { display: grid; grid-template-columns: 0.62in 1fr; column-gap: 0.18in; align-items: start; }
+  .move .m {
+    width: 0.62in; height: 0.62in; border-radius: 50%;
+    background: var(--navy); color: #fff; font-size: 26pt; font-weight: 700;
+    display: grid; place-items: center;
+  }
+  .move b { font-size: 27pt; font-weight: 700; display: block; line-height: 1.15; }
+  .move span { font-size: 23pt; line-height: 1.3; color: #2a2e36; }
+
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.18in; }
+  .kpi {
+    border-radius: 0.18in; padding: 0.2in 0.2in 0.18in;
+    background: #f8f6f2; border: 2pt solid var(--line);
+    text-align: center;
+  }
+  .kpi .v { font-size: 64pt; font-weight: 700; line-height: 1; }
+  .kpi .l { font-size: 21pt; line-height: 1.25; color: #2a2e36; margin-top: 0.08in; }
+
+  .chart-title { font-size: 29pt; font-weight: 700; margin: 0; }
+  .chart-sub { font-size: 22pt; color: var(--muted); margin: 0.02in 0 0; }
+
+
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: auto; gap: 0.22in; flex: 1; }
+  .block.grow { flex: 1; display: flex; flex-direction: column; }
+  .card {
+    border: 2.5pt solid var(--line); border-radius: 0.2in; background: #fbfaf7;
+    padding: 0.17in 0.27in; display: flex; flex-direction: column; justify-content: center; gap: 0.09in;
+  }
+  .cards > .card:last-child { grid-column: 1 / -1; }
+  .card .top { display: grid; grid-template-columns: 0.8in 1fr 1.35in; column-gap: 0.2in; align-items: center; }
+  .card .top .m {
+    width: 0.8in; height: 0.8in; border-radius: 50%; background: var(--navy); color: #fff;
+    font-size: 34pt; font-weight: 700; display: grid; place-items: center;
+  }
+  .card .top b { font-size: 30pt; line-height: 1.08; font-weight: 700; }
+  .card .top svg { width: 1.35in; height: 1.02in; }
+  .card p { margin: 0; font-size: 23pt; line-height: 1.25; color: #2a2e36; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3in; }
+
+  /* ---------- Footer ---------- */
+  .footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 0.4in;
+    font-size: 23pt;
+    color: var(--muted);
+  }
+  .footer b { color: var(--ink); font-weight: 700; }
+  .qr {
+    display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 0.2in;
+    font-size: 22pt; color: var(--ink); font-weight: 600;
+  }
+  .qr .box {
+    width: 0.72in; height: 0.72in; border: 3pt solid var(--ink); border-radius: 0.08in;
+    display: grid; place-items: center; font-size: 18pt; color: var(--muted); background: #fff;
+  }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <!-- ===================== TITLE ===================== -->
+  <header class="title-band">
+    <div>
+      <h1>A Browser Agent Built for a Laptop</h1>
+      <p class="subtitle">The agent rehearses browser actions offline and reuses model state between turns</p>
+    </div>
+    <div class="byline">Saul Richardson<span>Harvard University</span></div>
+  </header>
+
+  <!-- ===================== LEAD + STATS ===================== -->
+  <section class="lead-row">
+    <div class="lead"><span class="tag">The idea</span>A browser agent that keeps every page view fills its prompt with stale information. A wrong click can submit a live form, and a large model can strain a laptop’s memory. Our agent <b>replaces old views</b>, <b>rehearses actions offline</b>, and targets a <b>32 GiB Mac</b> through compression and on-demand reads.</div>
+    <div class="stats">
+      <div class="stat"><div class="v" style="color:var(--crimson)">~20×</div><div class="l">smaller context in the turn-50 example</div></div>
+      <div class="stat"><div class="v" style="color:var(--crimson)">0</div><div class="l">stale page views kept by default</div></div>
+      <div class="stat"><div class="v" style="color:var(--navy)">~7×</div><div class="l">Warm 4K text-prefix reuse<br><span style="white-space:nowrap;font-size:0.92em">Reply starts · 2.29–2.64 s → 0.35 s</span></div></div>
+      <div class="stat"><div class="v" style="color:var(--navy)">~11 GiB</div><div class="l">on SSD helps the model<br>fit in 32 GiB</div></div>
+      <div class="stat"><div class="v" style="color:var(--teal)">$0</div><div class="l">Per-token API fees<br>when serving locally.</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== COLUMNS ===================== -->
+  <main class="columns">
+
+    <!-- ========== 1. HARNESS ========== -->
+    <section class="col">
+      <div class="col-head">
+        <div class="num" style="background:var(--crimson)">1</div>
+        <div>
+          <h2>The harness</h2>
+          <p>Edit the context. Rehearse the action. Then make it real.</p>
+        </div>
+      </div>
+
+      <!-- 1A suffix editing -->
+      <div class="block">
+        <h3>Suffix editing: a workspace, not a transcript</h3>
+        <svg viewBox="0 0 1240 520" role="img" aria-label="Append versus edit context over three steps">
+          <defs>
+            <pattern id="hatchOld" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="10" height="10" fill="#f3d6db"/>
+              <line x1="0" y1="0" x2="0" y2="10" stroke="#e6b9c1" stroke-width="5"/>
+            </pattern>
+            <marker id="arrSm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#8a93a3"/>
+            </marker>
+          </defs>
+          <text x="270" y="32" text-anchor="middle" font-size="34" font-weight="700" fill="#5b6474">Typical agent: append</text>
+          <text x="930" y="32" text-anchor="middle" font-size="34" font-weight="700" fill="#a51c30">Ours: edit in place</text>
+          <line x1="580" y1="8" x2="580" y2="512" stroke="#e3ded5" stroke-width="4"/>
+          <g font-size="24" font-weight="600" text-anchor="middle" fill="#5b6474">
+            <text x="95" y="72">Step 1</text><text x="270" y="72">Step 2</text><text x="445" y="72">Step 3</text>
+            <text x="700" y="72">Step 1</text><text x="900" y="72">Step 2</text><text x="1100" y="72">Step 3</text>
+          </g>
+          <g font-size="22" font-weight="600" text-anchor="middle" fill="#1c1f26">
+            <rect x="25" y="88" width="140" height="38" rx="8" fill="#c7ccd5"/><text x="95" y="114">Instructions</text>
+            <rect x="25" y="133" width="140" height="38" rx="8" fill="#e8a3ae"/><text x="95" y="159">View 1</text>
+            <rect x="25" y="178" width="140" height="38" rx="8" fill="#a9c2ee"/><text x="95" y="204">Action</text>
+
+            <rect x="200" y="88" width="140" height="38" rx="8" fill="#c7ccd5"/><text x="270" y="114">Instructions</text>
+            <rect x="200" y="133" width="140" height="38" rx="8" fill="url(#hatchOld)"/><text x="270" y="159">View 1</text>
+            <rect x="200" y="178" width="140" height="38" rx="8" fill="#d3e0f6"/><text x="270" y="204">Action</text>
+            <rect x="200" y="223" width="140" height="38" rx="8" fill="#e8a3ae"/><text x="270" y="249">View 2</text>
+            <rect x="200" y="268" width="140" height="38" rx="8" fill="#a9c2ee"/><text x="270" y="294">Action</text>
+
+            <rect x="375" y="88" width="140" height="38" rx="8" fill="#c7ccd5"/><text x="445" y="114">Instructions</text>
+            <rect x="375" y="133" width="140" height="38" rx="8" fill="url(#hatchOld)"/><text x="445" y="159">View 1</text>
+            <rect x="375" y="178" width="140" height="38" rx="8" fill="#d3e0f6"/><text x="445" y="204">Action</text>
+            <rect x="375" y="223" width="140" height="38" rx="8" fill="url(#hatchOld)"/><text x="445" y="249">View 2</text>
+            <rect x="375" y="268" width="140" height="38" rx="8" fill="#d3e0f6"/><text x="445" y="294">Action</text>
+            <rect x="375" y="313" width="140" height="38" rx="8" fill="#e8a3ae"/><text x="445" y="339">View 3</text>
+            <rect x="375" y="358" width="140" height="38" rx="8" fill="#a9c2ee"/><text x="445" y="384">Action</text>
+          </g>
+          <!-- append brackets -->
+          <path d="M521,90 h8 v214 h-8" fill="none" stroke="#8a93a3" stroke-width="4"/>
+          <text transform="rotate(-90 556 197)" x="556" y="197" text-anchor="middle" font-size="20" font-weight="700" fill="#5b6474">reused</text>
+          <path d="M521,315 h8 v79 h-8" fill="none" stroke="#1c1f26" stroke-width="4"/>
+          <text transform="rotate(-90 556 354)" x="556" y="354" text-anchor="middle" font-size="20" font-weight="700" fill="#1c1f26">new</text>
+          <text x="270" y="474" text-anchor="middle" font-size="24" fill="#5b6474">Old page views take up cache space.</text>
+          <text x="270" y="504" text-anchor="middle" font-size="24" fill="#5b6474">Rereading them delays the next reply.</text>
+
+          <g font-size="21" font-weight="600" text-anchor="middle">
+            <rect x="625" y="88" width="150" height="38" rx="8" fill="#c7ccd5"/><text x="700" y="114" fill="#1c1f26">Instructions</text>
+            <rect x="625" y="133" width="150" height="38" rx="8" fill="#f2cf73"/><text x="700" y="159" fill="#1c1f26">Notes</text>
+            <rect x="625" y="268" width="150" height="50" rx="8" fill="#a51c30"/><text x="700" y="300" fill="#fff">View 1</text>
+            <rect x="625" y="178" width="150" height="38" rx="8" fill="#c9bce3"/><text x="700" y="204" fill="#1c1f26">Evidence</text>
+            <rect x="625" y="223" width="150" height="38" rx="8" fill="#a9c2ee"/><text x="700" y="249" fill="#1c1f26">Active work</text>
+
+            <rect x="825" y="88" width="150" height="38" rx="8" fill="#c7ccd5"/><text x="900" y="114" fill="#1c1f26">Instructions</text>
+            <rect x="825" y="133" width="150" height="38" rx="8" fill="#f2cf73"/><text x="900" y="159" fill="#1c1f26">Notes ✎</text>
+            <rect x="825" y="268" width="150" height="50" rx="8" fill="#a51c30"/><text x="900" y="300" fill="#fff">View 2</text>
+            <rect x="825" y="178" width="150" height="38" rx="8" fill="#c9bce3"/><text x="900" y="204" fill="#1c1f26">Evidence</text>
+            <rect x="825" y="223" width="150" height="38" rx="8" fill="#a9c2ee"/><text x="900" y="249" fill="#1c1f26">Active work</text>
+
+            <rect x="1025" y="88" width="150" height="38" rx="8" fill="#c7ccd5"/><text x="1100" y="114" fill="#1c1f26">Instructions</text>
+            <rect x="1025" y="133" width="150" height="38" rx="8" fill="#f2cf73"/><text x="1100" y="159" fill="#1c1f26">Notes ✎</text>
+            <rect x="1025" y="268" width="150" height="50" rx="8" fill="#a51c30"/><text x="1100" y="300" fill="#fff">View 3</text>
+            <rect x="1025" y="178" width="150" height="38" rx="8" fill="#c9bce3"/><text x="1100" y="204" fill="#1c1f26">Evidence</text>
+            <rect x="1025" y="223" width="150" height="38" rx="8" fill="#a9c2ee"/><text x="1100" y="249" fill="#1c1f26">Active work</text>
+          </g>
+          <rect x="625" y="350" width="550" height="62" rx="12" fill="#faf8f4" stroke="#8a93a3" stroke-width="3" stroke-dasharray="10 8"/>
+          <text x="648" y="390" font-size="25" font-weight="700" fill="#5b6474">Archive</text>
+          <g font-size="19" font-weight="600" text-anchor="middle" fill="#5b6474">
+            <rect x="770" y="363" width="96" height="36" rx="6" fill="#ead2d6"/><text x="818" y="387">View 1</text>
+            <rect x="876" y="363" width="96" height="36" rx="6" fill="#ead2d6"/><text x="924" y="387">View 2</text>
+            <rect x="982" y="363" width="176" height="36" rx="6" fill="#dfe6f3"/><text x="1070" y="387">every action</text>
+          </g>
+          <path d="M700,322 C700,340 790,340 812,358" fill="none" stroke="#8a93a3" stroke-width="3" marker-end="url(#arrSm)"/>
+          <path d="M900,322 C900,338 915,345 920,358" fill="none" stroke="#8a93a3" stroke-width="3" marker-end="url(#arrSm)"/>
+          <!-- saved state line across our columns -->
+          <line x1="612" y1="129.5" x2="1180" y2="129.5" stroke="#1c1f26" stroke-width="3" stroke-dasharray="9 7"/>
+          <path d="M600,120 v20 M600,120 l14,5 l-14,5 z" fill="#1c1f26" stroke="#1c1f26" stroke-width="2"/>
+          <!-- our brackets -->
+          <path d="M1181,90 h8 v34 h-8" fill="none" stroke="#8a93a3" stroke-width="4"/>
+          <path d="M1181,135 h8 v181 h-8" fill="none" stroke="#a51c30" stroke-width="4"/>
+          <text transform="rotate(-90 1216 226)" x="1216" y="226" text-anchor="middle" font-size="20" font-weight="700" fill="#a51c30">recomputed</text>
+          <!-- legend -->
+          <line x1="625" y1="438" x2="672" y2="438" stroke="#1c1f26" stroke-width="3" stroke-dasharray="9 7"/>
+          <text x="684" y="445" font-size="20" font-weight="600" fill="#5b6474">saved state: the unchanged start is restored, not reread</text>
+          <text x="910" y="482" text-anchor="middle" font-size="23" fill="#a51c30" font-weight="700">The workspace stays bounded. The engine</text>
+          <text x="910" y="510" text-anchor="middle" font-size="23" fill="#a51c30" font-weight="700">restores the prefix and recomputes the tail.</text>
+        </svg>
+        <p class="body"><b>Example at turn 50.</b> At 4,000 new tokens per turn, a transcript reaches 200,000 tokens. A 10,000-token workspace needs about 1/20 as much token-dependent cache memory.</p>
+      </div>
+
+      <!-- 1B sandbox -->
+      <div class="block">
+        <h3>Sandbox: every action is rehearsed in a clone</h3>
+        <p class="body">The agent writes actions for the live view. The harness rehearses them in an <b>offline memory clone</b>, then shows both screenshots and accessibility trees for review.</p>
+        <svg viewBox="0 0 1240 500" role="img" aria-label="Live, clone, review, replay loop">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#1c1f26"/>
+            </marker>
+            <marker id="arrMuted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#8a93a3"/>
+            </marker>
+          </defs>
+          <!-- CLONE -->
+          <rect x="480" y="10" width="280" height="150" rx="22" fill="#e9f5f6" stroke="#0e7c86" stroke-width="5"/>
+          <rect x="504" y="28" width="232" height="30" rx="6" fill="#0e7c86"/>
+          <circle cx="522" cy="43" r="5.5" fill="#fff"/><circle cx="540" cy="43" r="5.5" fill="#fff"/><circle cx="558" cy="43" r="5.5" fill="#fff"/>
+          <g transform="translate(710,43)"><circle r="12" fill="#fff"/><line x1="-7" y1="-7" x2="7" y2="7" stroke="#0e7c86" stroke-width="4"/><line x1="-7" y1="7" x2="7" y2="-7" stroke="#0e7c86" stroke-width="4"/></g>
+          <text x="620" y="103" text-anchor="middle" font-size="38" font-weight="700" fill="#0e7c86">CLONE</text>
+          <text x="620" y="140" text-anchor="middle" font-size="24" fill="#1c1f26">exact copy · offline</text>
+          <!-- LIVE -->
+          <rect x="20" y="170" width="280" height="150" rx="22" fill="#fbeef0" stroke="#a51c30" stroke-width="5"/>
+          <rect x="44" y="188" width="232" height="30" rx="6" fill="#a51c30"/>
+          <circle cx="62" cy="203" r="5.5" fill="#fff"/><circle cx="80" cy="203" r="5.5" fill="#fff"/><circle cx="98" cy="203" r="5.5" fill="#fff"/>
+          <text x="160" y="263" text-anchor="middle" font-size="38" font-weight="700" fill="#a51c30">LIVE</text>
+          <text x="160" y="300" text-anchor="middle" font-size="24" fill="#1c1f26">the real site</text>
+          <!-- REVIEW -->
+          <rect x="940" y="170" width="280" height="150" rx="22" fill="#f4f1fa" stroke="#6b4fa1" stroke-width="5"/>
+          <rect x="966" y="186" width="106" height="56" rx="6" fill="#fff" stroke="#0e7c86" stroke-width="3"/>
+          <rect x="1088" y="186" width="106" height="56" rx="6" fill="#fff" stroke="#a51c30" stroke-width="3"/>
+          <text x="1019" y="220" text-anchor="middle" font-size="18" font-weight="700" fill="#0e7c86">prepared</text>
+          <text x="1141" y="220" text-anchor="middle" font-size="18" font-weight="700" fill="#a51c30">live now</text>
+          <text x="1080" y="282" text-anchor="middle" font-size="38" font-weight="700" fill="#6b4fa1">REVIEW</text>
+          <text x="1080" y="310" text-anchor="middle" font-size="22" fill="#1c1f26">side by side</text>
+          <!-- REPLAY -->
+          <rect x="480" y="340" width="280" height="150" rx="22" fill="#fbeef0" stroke="#a51c30" stroke-width="5"/>
+          <text x="620" y="393" text-anchor="middle" font-size="38" font-weight="700" fill="#a51c30">REPLAY</text>
+          <text x="620" y="428" text-anchor="middle" font-size="24" fill="#1c1f26">approved operations,</text>
+          <text x="620" y="458" text-anchor="middle" font-size="24" fill="#1c1f26">replayed once live</text>
+          <!-- arrows -->
+          <path d="M160,164 C160,95 300,85 472,85" fill="none" stroke="#1c1f26" stroke-width="5" marker-end="url(#arr)"/>
+          <text x="150" y="62" font-size="27" font-weight="700" fill="#1c1f26">① snapshot</text>
+          <path d="M768,85 C910,85 1080,95 1080,164" fill="none" stroke="#1c1f26" stroke-width="5" marker-end="url(#arr)"/>
+          <text x="800" y="34" font-size="27" font-weight="700" fill="#1c1f26">② act</text>
+          <text x="800" y="64" font-size="22" fill="#5b6474">click · type · scroll · code</text>
+          <path d="M1080,326 C1080,410 910,415 768,415" fill="none" stroke="#1c1f26" stroke-width="5" marker-end="url(#arr)"/>
+          <text x="935" y="468" font-size="27" font-weight="700" fill="#1c1f26">③ accept</text>
+          <path d="M472,415 C300,415 160,410 160,326" fill="none" stroke="#1c1f26" stroke-width="5" marker-end="url(#arr)"/>
+          <text x="40" y="440" font-size="27" font-weight="700" fill="#1c1f26">④ new view</text>
+          <text x="40" y="470" font-size="22" fill="#5b6474">replaces the old one</text>
+          <path d="M760,112 C826,112 826,152 764,150" fill="none" stroke="#0e7c86" stroke-width="4" marker-end="url(#arrMuted)"/>
+          <path d="M932,245 L308,245" fill="none" stroke="#8a93a3" stroke-width="4" stroke-dasharray="14 10" marker-end="url(#arrMuted)"/>
+          <rect x="375" y="221" width="490" height="48" rx="24" fill="#fff"/>
+          <text x="620" y="253" text-anchor="middle" font-size="23" font-weight="700" fill="#5b6474">Discard rehearsal and return to live view</text>
+        </svg>
+        <div class="promises">
+          <div class="promise"><b>Review before replay</b><span>The model accepts or discards after seeing clone and live views.</span></div>
+          <div class="promise"><b>Observe and recover</b><span>The model sees the actual live result and decides what to do next.</span></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========== 2. SERVING ========== -->
+    <section class="col">
+      <div class="col-head">
+        <div class="num" style="background:var(--navy)">2</div>
+        <div>
+          <h2>Serving Qwen4 on a laptop</h2>
+          <p>Qwen4-35B-A3B on Apple Silicon, targeting 32 GiB of unified memory.</p>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>How we shrink the model’s memory footprint</h3>
+        <svg viewBox="0 0 1840 284" role="img" aria-label="Mixed-precision weights and SSD-backed embeddings on Apple Silicon">
+          <defs>
+            <pattern id="hatchS" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="12" height="12" fill="#dfe6ef"/><line x1="0" y1="0" x2="0" y2="12" stroke="#b7c4d6" stroke-width="6"/>
+            </pattern>
+            <marker id="aF" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#1f3a5f"/>
+            </marker>
+          </defs>
+          <!-- full model -->
+          <rect x="4" y="52" width="320" height="180" rx="18" fill="#fff" stroke="#1f3a5f" stroke-width="5"/>
+          <g fill="#1f3a5f">
+            <rect x="44" y="80" width="34" height="34" rx="5"/><rect x="86" y="80" width="34" height="34" rx="5"/><rect x="128" y="80" width="34" height="34" rx="5"/><rect x="170" y="80" width="34" height="34" rx="5"/><rect x="212" y="80" width="34" height="34" rx="5"/><rect x="254" y="80" width="34" height="34" rx="5" opacity="0.35"/>
+          </g>
+          <text x="164" y="164" text-anchor="middle" font-size="31" font-weight="700" fill="#1f3a5f">Qwen4 MoE</text>
+          <text x="164" y="202" text-anchor="middle" font-size="23" fill="#1c1f26">35B core parameters</text>
+          <path d="M330,142 L404,142" stroke="#1f3a5f" stroke-width="6" marker-end="url(#aF)"/>
+          <text x="367" y="120" text-anchor="middle" font-size="22" font-weight="700" fill="#1f3a5f">shrink</text>
+          <!-- compressed -->
+          <rect x="414" y="52" width="320" height="180" rx="18" fill="#eef2f8" stroke="#1f3a5f" stroke-width="5"/>
+          <g fill="#1f3a5f">
+            <rect x="466" y="88" width="24" height="24" rx="4"/><rect x="498" y="88" width="24" height="24" rx="4"/><rect x="530" y="80" width="24" height="32" rx="4" fill="#d99a00"/><rect x="562" y="88" width="24" height="24" rx="4"/><rect x="594" y="80" width="24" height="32" rx="4" fill="#d99a00"/><rect x="626" y="88" width="24" height="24" rx="4"/><rect x="658" y="88" width="24" height="24" rx="4"/>
+          </g>
+          <text x="574" y="164" text-anchor="middle" font-size="31" font-weight="700" fill="#1f3a5f">Mixed precision</text>
+          <text x="574" y="202" text-anchor="middle" font-size="23" fill="#1c1f26">More bits for selected experts</text>
+          <!-- split -->
+          <path d="M740,112 C784,112 792,72 840,72" fill="none" stroke="#1f3a5f" stroke-width="6" marker-end="url(#aF)"/>
+          <path d="M740,172 C784,172 792,212 840,212" fill="none" stroke="#1f3a5f" stroke-width="6" stroke-dasharray="12 9" marker-end="url(#aF)"/>
+          <rect x="850" y="16" width="380" height="112" rx="16" fill="#1f3a5f"/>
+          <text x="1040" y="64" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">Model file · 17.9 GiB</text>
+          <text x="1040" y="102" text-anchor="middle" font-size="23" fill="#dbe4f0">Core weights loaded for the GPU</text>
+          <rect x="850" y="156" width="380" height="112" rx="16" fill="#e8eef6" stroke="#1f3a5f" stroke-width="4" stroke-dasharray="12 8"/>
+          <text x="1040" y="204" text-anchor="middle" font-size="26" font-weight="700" fill="#1f3a5f">Embedding table · 10.7 GiB</text>
+          <text x="1040" y="242" text-anchor="middle" font-size="23" fill="#1f3a5f">Memory-mapped from SSD</text>
+          <!-- into the Mac -->
+          <path d="M1236,72 C1290,72 1300,110 1352,110" fill="none" stroke="#1f3a5f" stroke-width="6" marker-end="url(#aF)"/>
+          <path d="M1236,212 C1290,212 1300,174 1352,174" fill="none" stroke="#1f3a5f" stroke-width="6" stroke-dasharray="12 9" marker-end="url(#aF)"/>
+          <rect x="1364" y="24" width="440" height="206" rx="16" fill="#fff" stroke="#1c1f26" stroke-width="6"/>
+          <rect x="1384" y="44" width="400" height="166" rx="8" fill="#eef2f8"/>
+          <path d="M1326,236 h516 l-26,24 h-464 z" fill="#1c1f26"/>
+          <text x="1584" y="119" text-anchor="middle" font-size="40" font-weight="700" fill="#1f3a5f">Apple Silicon</text>
+          <text x="1584" y="157" text-anchor="middle" font-size="23" fill="#1c1f26">32 GiB memory target</text>
+        </svg>
+      </div>
+
+      <div class="block grow">
+        <h3>Where we save compute, memory and time</h3>
+        <div class="cards">
+          <div class="card">
+            <div class="top"><div class="m">1</div><b>Use less compute per token</b>
+              <svg viewBox="0 0 100 76"><g fill="#c7ccd5"><rect x="2" y="2" width="20" height="20" rx="3"/><rect x="27" y="2" width="20" height="20" rx="3"/><rect x="52" y="2" width="20" height="20" rx="3"/><rect x="77" y="2" width="20" height="20" rx="3"/><rect x="2" y="27" width="20" height="20" rx="3"/><rect x="52" y="27" width="20" height="20" rx="3"/><rect x="77" y="27" width="20" height="20" rx="3"/><rect x="2" y="52" width="20" height="20" rx="3"/><rect x="27" y="52" width="20" height="20" rx="3"/><rect x="52" y="52" width="20" height="20" rx="3"/></g><rect x="27" y="27" width="20" height="20" rx="3" fill="#d99a00"/><rect x="77" y="52" width="20" height="20" rx="3" fill="#d99a00"/></svg></div>
+            <p>Qwen4 can draw on a large pool of experts while running just a few for each token. At each expert layer, it selects 8 of 256 routed experts and uses one shared expert. The GPU does less arithmetic because only about 3.8B of the 35B core parameters are active per token.</p>
+          </div>
+          <div class="card">
+            <div class="top"><div class="m">2</div><b>Fitting a large model on a Mac</b>
+              <svg viewBox="0 0 100 76"><ellipse cx="50" cy="14" rx="36" ry="10" fill="#b7c4d6"/><rect x="14" y="14" width="72" height="46" fill="#dfe6ef"/><ellipse cx="50" cy="60" rx="36" ry="10" fill="#b7c4d6"/><ellipse cx="50" cy="14" rx="36" ry="10" fill="none" stroke="#1f3a5f" stroke-width="3"/><path d="M14,14 v46 M86,14 v46" stroke="#1f3a5f" stroke-width="3"/><path d="M14,60 a36,10 0 0 0 72,0" fill="none" stroke="#1f3a5f" stroke-width="3"/><rect x="40" y="30" width="20" height="10" fill="#d99a00"/></svg></div>
+            <p>We load the core weights at startup and keep them in memory between browser actions, so any expert can be used right away. The separate <b>10.7 GiB embedding table</b> stays on SSD. macOS loads only the portions the model uses and can reclaim cached pages when memory runs low. That lets a larger model run within the same RAM budget.</p>
+          </div>
+          <div class="card">
+            <div class="top"><div class="m">3</div><b>Quantization for browser tasks</b>
+              <svg viewBox="0 0 100 76"><rect x="4" y="6" width="92" height="64" rx="7" fill="#fff" stroke="#1f3a5f" stroke-width="3"/><rect x="4" y="6" width="92" height="14" rx="7" fill="#1f3a5f"/><rect x="14" y="30" width="44" height="8" rx="3" fill="#c7ccd5"/><rect x="14" y="44" width="30" height="8" rx="3" fill="#c7ccd5"/><rect x="62" y="40" width="28" height="22" rx="4" fill="#d99a00"/><text x="76" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Q3</text></svg></div>
+            <p>Quantization rounds weights so they use fewer bits. At 3 bits per weight, the values take about one fifth as much space as at 16 bits, before storage overhead. Browser text and accessibility trees helped us choose rounding that kept the experts’ responses close to the originals.</p>
+          </div>
+          <div class="card">
+            <div class="top"><div class="m">4</div><b>Restore precision selectively</b>
+              <svg viewBox="0 0 100 76"><g fill="#1f3a5f"><rect x="4" y="44" width="10" height="26" rx="2"/><rect x="18" y="44" width="10" height="26" rx="2"/><rect x="46" y="44" width="10" height="26" rx="2"/><rect x="60" y="44" width="10" height="26" rx="2"/><rect x="88" y="44" width="10" height="26" rx="2"/></g><g fill="#d99a00"><rect x="32" y="14" width="10" height="56" rx="2"/><rect x="74" y="22" width="10" height="48" rx="2"/></g></svg></div>
+            <p>We started with a 15.9 GiB compressed model. Using text and screenshots, we measured which groups of weights got closest to their original outputs for each extra byte. We restored 60 groups to 4-bit precision, bringing the file to 17.9 GiB. The other weights stayed compact.</p>
+          </div>
+          <div class="card">
+            <div class="top"><div class="m">5</div><b>Reuse the model’s work after an edit</b>
+              <svg viewBox="0 0 100 76"><rect x="2" y="40" width="40" height="22" rx="3" fill="#c7ccd5"/><rect x="46" y="40" width="22" height="22" rx="3" fill="#a51c30"/><rect x="72" y="40" width="26" height="22" rx="3" fill="#a9c2ee"/><line x1="44" y1="8" x2="44" y2="70" stroke="#1c1f26" stroke-width="4"/><path d="M44,8 l22,7 l-22,7 z" fill="#1c1f26"/></svg></div>
+            <p>We save a checkpoint after the model reads the fixed instructions and goal, just before it reads the agent’s notes. When the notes change, we restore the checkpoint. The model picks up there and reads the updated notes and the page information that follows.</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="footer">
+    <div><b>Rehearsal Browser</b> · github.com/saulrichardson/rehearsal-browser · December 2026</div>
+  </footer>
+</div>
+</body>
+</html>

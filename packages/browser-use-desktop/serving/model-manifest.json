@@ -1,0 +1,58 @@
+{
+  "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+  "revision": "06c1bf24df22f0045948928730f4ac8169a81f30",
+  "files": [
+    {
+      "rfilename": "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+      "blobId": "152c1ce1743b904285b88f6a7d99cf1a66135330",
+      "size": 10948032,
+      "lfs": {
+        "sha256": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c",
+        "size": 10948032,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf",
+      "blobId": "0f8c4d40f7032aa3c6b9903b428067dff2df9622",
+      "size": 27989660224,
+      "lfs": {
+        "sha256": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634",
+        "size": 27989660224,
+        "pointerSize": 136
+      }
+    },
+    {
+      "rfilename": "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
+      "blobId": "c2c9197ac3102d81bf0b3aa84d697f87d87d345d",
+      "size": 4897230240,
+      "lfs": {
+        "sha256": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7",
+        "size": 4897230240,
+        "pointerSize": 135
+      }
+    },
+    {
+      "rfilename": "mmproj-Qwen4-35B-A3B-Q8_0.gguf",
+      "blobId": "8c54ea71befb3faeb04d1502d9b5d88c7ea71098",
+      "size": 614194208,
+      "lfs": {
+        "sha256": "a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491",
+        "size": 614194208,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "mtp-Qwen4-35B-A3B-Q4_0.gguf",
+      "blobId": "1ad4da9db7b2581bc0d74a3c2bcabda759017039",
+      "size": 1069870752,
+      "lfs": {
+        "sha256": "8dd9648352fd1f95c83998acac8850aa993dc24ced00209708212c1aa08a35a1",
+        "size": 1069870752,
+        "pointerSize": 135
+      }
+    }
+  ],
+  "weight_bytes": 32897838496,
+  "all_selected_bytes": 34581903456
+}

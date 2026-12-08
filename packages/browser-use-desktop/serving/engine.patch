@@ -1,0 +1,724 @@
+diff --git a/src/llama-mmap.cpp b/src/llama-mmap.cpp
+index 02e4ede..40f1512 100644
+--- a/src/llama-mmap.cpp
++++ b/src/llama-mmap.cpp
+@@ -9,6 +9,9 @@
+ #include <stdexcept>
+ #include <cerrno>
+ #include <algorithm>
++#include <atomic>
++#include <thread>
++#include <system_error>
+ 
+ #ifdef __has_include
+     #if __has_include(<unistd.h>)
+@@ -1124,6 +1127,38 @@ void llama_prefetch(llama_memory_ranges mr) {
+                 llama_format_win_err(GetLastError()).c_str());
+     }
+ #else
++    static const int prefetch_threads = [] {
++        const char * value = std::getenv("LLAMA_PREFETCH_THREADS");
++        return value ? std::max(0, std::min(8, std::atoi(value))) : 1;
++    }();
++    if (prefetch_threads == 0) {
++        return;
++    }
++    if (prefetch_threads > 1 && mr.size() >= 256) {
++        std::atomic<size_t> next{0};
++        std::vector<std::thread> workers;
++        auto prefetch = [&]() {
++            for (;;) {
++                const size_t i = next.fetch_add(1, std::memory_order_relaxed);
++                if (i >= mr.size()) {
++                    return;
++                }
++                madvise(const_cast<void *>(mr[i].addr), mr[i].size, MADV_WILLNEED);
++            }
++        };
++        try {
++            for (int i = 1; i < prefetch_threads; ++i) {
++                workers.emplace_back(prefetch);
++            }
++        } catch (const std::system_error &) {
++            // Existing workers and this thread finish the remaining ranges.
++        }
++        prefetch();
++        for (auto & worker : workers) {
++            worker.join();
++        }
++        return;
++    }
+     for (const auto & range : mr) {
+         // TODO: in a follow-up, use posix_madvise(.., POSIX_MADV_WILLNEED) to match the rest of this file
+         if (madvise(const_cast<void *>(range.addr), range.size, MADV_WILLNEED) != 0) {
+diff --git a/tools/mtmd/mtmd-helper.cpp b/tools/mtmd/mtmd-helper.cpp
+index 165936d..6893adb 100644
+--- a/tools/mtmd/mtmd-helper.cpp
++++ b/tools/mtmd/mtmd-helper.cpp
+@@ -437,10 +437,8 @@ static mtmd_helper_bitmap_wrapper mtmd_helper_bitmap_init_impl(const mtmd_contex
+     std::string id;
+     mtmd_bitmap * result = nullptr;
+ 
+-    if (!placeholder) {
+-        // use sha256 to prevent cache poisoning
+-        id = hash_sha256_hex(buf, len);
+-    }
++    // Placeholder preparation must identify the same media as actual inference.
++    id = hash_sha256_hex(buf, len);
+ 
+     if (audio_helpers::is_audio_file((const char *)buf, len)) {
+         std::vector<float> pcmf32;
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 85eb49e..dd98e1c 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -14,6 +14,10 @@
+ #include "server-stream.h"
+ 
+ #include "build-info.h"
++#include "hash/hash.h"
++extern "C" {
++#include "hash/sha256/sha256.h"
++}
+ #include "common.h"
+ #include "fit.h"
+ #include "llama.h"
+@@ -27,6 +31,7 @@
+ 
+ #include <algorithm>
+ #include <cstddef>
++#include <cstdlib>
+ #include <cinttypes>
+ #include <deque>
+ #include <exception>
+@@ -351,6 +356,7 @@ struct server_slot {
+     slot_state state = SLOT_STATE_IDLE;
+ 
+     server_prompt prompt;
++    int64_t exact_checkpoint_plan = -1;
+ 
+     bool prompt_save(server_prompt_cache & prompt_cache) const {
+         if (prompt.tokens.size() == 0) {
+@@ -400,6 +406,7 @@ struct server_slot {
+         mem.seq_rm(id, -1, -1);
+ 
+         prompt.clear();
++        exact_checkpoint_plan = -1;
+     }
+ 
+     std::vector<common_adapter_lora_info> lora;
+@@ -1047,7 +1054,38 @@ static bool add_mtmd_chunk(const server_slot & slot, const mtmd_input_chunk * ch
+ // server_context_impl (private implementation)
+ //
+ 
++static std::string exact_state_file_digest(const std::string & path) {
++    std::ifstream input(path, std::ios::binary);
++    if (!input) {
++        throw std::runtime_error("Cannot read slot state for integrity verification");
++    }
++    sha256_t hash;
++    sha256_init(&hash);
++    std::array<unsigned char, 65536> buffer;
++    while (input) {
++        input.read(reinterpret_cast<char *>(buffer.data()), buffer.size());
++        sha256_update(&hash, buffer.data(), input.gcount());
++    }
++    if (!input.eof()) {
++        throw std::runtime_error("Slot state integrity read failed");
++    }
++    unsigned char digest[32];
++    sha256_final(&hash, digest);
++    const char hex[] = "0123456789abcdef";
++    std::string result;
++    for (auto byte : digest) {
++        result += hex[byte >> 4];
++        result += hex[byte & 15];
++    }
++    return result;
++}
++
+ struct server_context_impl {
++    const std::string exact_state_identity = []() {
++        const char * configured = std::getenv("LLAMA_EXACT_CACHE_IDENTITY");
++        return configured && *configured ? std::string(configured) : gen_chatcmplid();
++    }();
++
+     friend struct server_context;
+ 
+ public:
+@@ -1626,6 +1664,13 @@ private:
+             batch.init(ctx_tgt, std::max(n_batch, params_base.n_parallel), n_embd);
+         }
+ 
++        // The exact-serving profile owns one explicit slot/checkpoint chain.
++        // Avoid an implicit second cache restoring earlier test/session states.
++        if (std::getenv("LLAMA_EXACT_CACHE_IDENTITY") && !params_base.cache_ram_explicit) {
++            params_base.cache_ram_mib = 0;
++            params_base.cache_idle_slots = false;
++        }
++
+         // decision requests rarely repeat a state, the prompt cache is opt-in for decision models
+         if (decision.type != COMMON_DECISION_TYPE_NONE && !params_base.cache_ram_explicit) {
+             SRV_INF("%s", "decision model: prompt cache disabled by default, use `--cache-ram N` to enable it\n");
+@@ -1942,6 +1987,23 @@ private:
+     }
+ 
+     bool launch_slot_with_task(server_slot & slot, server_task && task) {
++        if (task.params.cache_checkpoint > 0 &&
++            (task.params.cache_checkpoint >= task.n_tokens() || params_base.n_ctx_checkpoints == 0 ||
++             task.type != SERVER_TASK_TYPE_COMPLETION)) {
++            send_error(task, "cache_checkpoint requires enabled checkpoints and a boundary inside the prompt", ERROR_TYPE_INVALID_REQUEST);
++            return false;
++        }
++        if (task.params.cache_checkpoint > 0 && task.tokens.has_mtmd) {
++            const auto boundary = task.params.cache_checkpoint;
++            if (task.tokens[boundary - 1] == LLAMA_TOKEN_NULL && task.tokens[boundary] == LLAMA_TOKEN_NULL) {
++                try {
++                    task.tokens.find_chunk(boundary);
++                } catch (const std::exception &) {
++                    send_error(task, "cache_checkpoint cannot split a media chunk", ERROR_TYPE_INVALID_REQUEST);
++                    return false;
++                }
++            }
++        }
+         auto task_loras = get_task_lora(task);
+ 
+         // the state can come from the prompt cache, so it is compared with its own lora config, not with the one of the last task
+@@ -2708,9 +2770,33 @@ private:
+         return true;
+     }
+ 
++    int64_t media_checkpoint(const server_slot & slot) const {
++        const int64_t requested = slot.task->params.cache_checkpoint;
++        if (requested <= 0 || params_base.n_ctx_checkpoints < 2 || !slot.task->tokens.has_mtmd) {
++            return 0;
++        }
++        // The first current media chunk follows the caller's stable notes fence.
++        // Derive its complete end from engine metadata, never a client offset.
++        const auto next = slot.task->tokens.find_next_media_chunk((size_t) requested - 1);
++        return next.first ? next.second + mtmd_input_chunk_get_n_tokens(next.first->get()) : 0;
++    }
++
+     // n_tokens_cur: the number of tokens added to the batch for the current slot
+     void create_checkpoint(server_slot & slot, const int64_t n_tokens_cur, llama_pos pos_min, llama_pos pos_max) {
+         const int id_task = slot.task->id;
++        const int64_t n_tokens_new = slot.prompt.n_tokens() - n_tokens_cur;
++        const int64_t requested = slot.task->params.cache_checkpoint;
++        const int64_t media_end = media_checkpoint(slot);
++
++        // Replace a duplicate before capacity eviction. The caller's explicit
++        // prefix fence must survive the rolling near-tail checkpoints.
++        for (auto it = slot.prompt.checkpoints.begin(); it != slot.prompt.checkpoints.end(); ) {
++            if ((*it)->n_tokens == n_tokens_new) {
++                it = slot.prompt.checkpoints.erase(it);
++            } else {
++                ++it;
++            }
++        }
+ 
+         // evict checkpoints within min-step of a previous checkpoint, unless they were
+         // created by the current task
+@@ -2720,7 +2806,7 @@ private:
+                 slot.prompt.checkpoints.size() + 1 >= (size_t) params_base.n_ctx_checkpoints &&
+                 it != slot.prompt.checkpoints.end(); ) {
+             const auto & cur = **it;
+-            if (cur.id_task != id_task && last >= 0 && cur.n_tokens <= last + params_base.checkpoint_min_step) {
++            if (cur.n_tokens != requested && cur.n_tokens != media_end && cur.id_task != id_task && last >= 0 && cur.n_tokens <= last + params_base.checkpoint_min_step) {
+                 SLT_TRC(slot, "erasing context checkpoint too close to an earlier one (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+                         cur.pos_min, cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
+ 
+@@ -2733,26 +2819,21 @@ private:
+         }
+ 
+         while (slot.prompt.checkpoints.size() >= (size_t) params_base.n_ctx_checkpoints) {
+-            // make room for the new checkpoint, if needed
+-            const auto & cur = *slot.prompt.checkpoints.front();
++            auto evict = std::find_if(slot.prompt.checkpoints.begin(), slot.prompt.checkpoints.end(),
++                    [requested, media_end](const auto & checkpoint) {
++                        return checkpoint->n_tokens != requested && checkpoint->n_tokens != media_end;
++                    });
++            // With a one-checkpoint budget, keep the explicit prefix instead of
++            // replacing it with an automatic tail checkpoint.
++            if (evict == slot.prompt.checkpoints.end()) {
++                return;
++            }
++            const auto & cur = **evict;
+ 
+             SLT_WRN(slot, "erasing old context checkpoint (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+                     cur.pos_min, cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
+ 
+-            slot.prompt.checkpoints.erase(slot.prompt.checkpoints.begin());
+-        }
+-
+-        // replace an existing checkpoint at the same n_tokens instead of appending a duplicate
+-        {
+-            const int64_t n_tokens_new = slot.prompt.n_tokens() - n_tokens_cur;
+-            for (auto it = slot.prompt.checkpoints.begin(); it != slot.prompt.checkpoints.end(); ) {
+-                if ((*it)->n_tokens == n_tokens_new) {
+-                    SLT_TRC(slot, "superseding context checkpoint at n_tokens = %" PRId64 "\n", (*it)->n_tokens);
+-                    it = slot.prompt.checkpoints.erase(it);
+-                } else {
+-                    ++it;
+-                }
+-            }
++            slot.prompt.checkpoints.erase(evict);
+         }
+ 
+         auto ckpt = std::make_shared<common_prompt_checkpoint>();
+@@ -2771,6 +2852,10 @@ private:
+         common_speculative_get_state(spec.get(), slot.id, cur.data_spec);
+ 
+         slot.prompt.checkpoints.push_back(std::move(ckpt));
++        if (cur.n_tokens == requested || cur.n_tokens == media_end) {
++            SLT_INF(slot, "exact checkpoint saved: tokens = %" PRId64 ", pos_min = %d, pos_max = %d, bytes = %zu\n",
++                    cur.n_tokens, cur.pos_min, cur.pos_max, cur.size());
++        }
+ 
+         SLT_TRC(slot,
+                 "created context checkpoint %d of %d (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+@@ -3251,6 +3336,22 @@ private:
+                         break;
+                     }
+ 
++                    try {
++                        const json identity = {{"version", 2}, {"identity", exact_state_identity},
++                                               {"checkpoint_plan", slot->exact_checkpoint_plan},
++                                               {"sha256", exact_state_file_digest(filepath)}};
++                        std::ofstream metadata(filepath + ".identity.tmp", std::ios::trunc);
++                        metadata << identity.dump();
++                        metadata.close();
++                        if (!metadata) {
++                            throw std::runtime_error("Slot identity write failed");
++                        }
++                        std::filesystem::rename(filepath + ".identity.tmp", filepath + ".identity");
++                    } catch (const std::exception & err) {
++                        send_error(task, err.what(), ERROR_TYPE_SERVER);
++                        break;
++                    }
++
+                     const int64_t t_end = ggml_time_us();
+                     const double t_save_ms = (t_end - t_start) / 1000.0;
+ 
+@@ -3286,6 +3387,16 @@ private:
+ 
+                     size_t nread = 0;
+                     try {
++                        std::ifstream metadata(filepath + ".identity");
++                        if (!metadata || std::filesystem::file_size(filepath + ".identity") > 4096) {
++                            throw std::runtime_error("Slot identity is absent or invalid; recompute the prompt");
++                        }
++                        const std::string identity_bytes((std::istreambuf_iterator<char>(metadata)), std::istreambuf_iterator<char>());
++                        const auto identity = json::parse(identity_bytes);
++                        if (identity.value("version", 0) != 2 || identity.value("identity", std::string()) != exact_state_identity ||
++                            identity.value("sha256", std::string()) != exact_state_file_digest(filepath)) {
++                            throw std::runtime_error("Slot identity or integrity mismatch; recompute the prompt");
++                        }
+                         size_t n_packed = 0;
+                         llama_tokens packed;
+                         nread = llama_state_seq_load_file(ctx_tgt, filepath.c_str(), slot->id, nullptr, 0, &n_packed);
+@@ -3310,6 +3421,7 @@ private:
+ 
+                         slot->prompt.clear();
+                         slot->prompt.tokens = std::move(restored);
++                        slot->exact_checkpoint_plan = identity.value("checkpoint_plan", int64_t(-1));
+                     } catch (const std::exception & err) {
+                         slot->prompt_clear();
+                         send_error(task, std::string("Unable to restore slot: ") + err.what(), ERROR_TYPE_INVALID_REQUEST);
+@@ -4098,6 +4210,18 @@ private:
+                                 return;
+                             }
+ 
++                            const int64_t requested_plan = slot.task->params.cache_checkpoint;
++                            if (!slot.prompt.tokens.empty() && slot.exact_checkpoint_plan != requested_plan &&
++                                    (slot.exact_checkpoint_plan > 0 || requested_plan > 0)) {
++                                // Different prefill partitions can change hybrid-model
++                                // rounding. Keep the numerical contract by recomputing
++                                // when the explicit scheduling fence changes.
++                                SLT_INF(slot, "exact checkpoint plan changed: %" PRId64 " -> %" PRId64 "; recomputing\n",
++                                        slot.exact_checkpoint_plan, requested_plan);
++                                slot.prompt_clear();
++                            }
++                            slot.exact_checkpoint_plan = requested_plan;
++
+                             if (slot.task->params.cache_prompt && !slot.task->is_stateless()) {
+                                 // reuse any previously computed tokens that are common with the new prompt
+                                 n_past = slot.prompt.tokens.get_common_prefix(input_tokens);
+@@ -4240,7 +4364,11 @@ private:
+                                     SLT_WRN(slot, "%s\n", st1.str().c_str());
+                                 }
+ 
+-                                auto reuse = slot.prompt.get_reuse(n_past, has_new_tokens, n_swa_reuse, pos_min);
++                                // A live suffix can include token-by-token generation.
++                                // Explicit plans restore a prefill checkpoint so an
++                                // appended assistant turn matches fresh batched input.
++                                auto reuse = slot.prompt.get_reuse(n_past, has_new_tokens, n_swa_reuse, pos_min,
++                                        slot.task->params.cache_checkpoint > 0);
+ 
+                                 if (reuse.ckpt) {
+                                     const auto & cur = *reuse.ckpt;
+@@ -4397,6 +4525,17 @@ private:
+                             break;
+                         }
+ 
++                        const bool boundary_saved = !slot.prompt.checkpoints.empty() &&
++                            slot.prompt.checkpoints.back()->n_tokens == (int64_t) cur_token_idx &&
++                            slot.prompt.checkpoints.back()->id_task == slot.task->id;
++                        if (do_checkpoint && !boundary_saved && cur_token_idx == slot.task->params.cache_checkpoint) {
++                            const auto pos_min = llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), slot.id);
++                            const auto pos_max = llama_memory_seq_pos_max(llama_get_memory(ctx_tgt), slot.id);
++                            if (pos_min >= 0) {
++                                create_checkpoint(slot, 0, pos_min, pos_max);
++                            }
++                        }
++
+                         // process the mtmd chunk
+                         // note: it submits its own decode, potentially be async
+                         //       so the timing is queued and flushed on the next sync
+@@ -4428,6 +4567,15 @@ private:
+                         }
+ 
+                         has_mtmd = true;
++                        if (do_checkpoint && (slot.prompt.n_tokens() == slot.task->params.cache_checkpoint ||
++                                              slot.prompt.n_tokens() == media_checkpoint(slot))) {
++                            // State serialization synchronizes the media decode before copying recurrent state.
++                            const auto pos_min = llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), slot.id);
++                            const auto pos_max = llama_memory_seq_pos_max(llama_get_memory(ctx_tgt), slot.id);
++                            if (pos_min >= 0) {
++                                create_checkpoint(slot, 0, pos_min, pos_max);
++                            }
++                        }
+                     }
+ 
+                     const auto & spans = slot.task->params.message_spans;
+@@ -4472,8 +4620,14 @@ private:
+                         slot.set_batch_decision(batch, slot.prompt.n_tokens());
+                         slot.prompt.tokens.push_back(cur_tok);
+ 
++                        if (do_checkpoint && slot.task->params.cache_checkpoint > 0 &&
++                            slot.prompt.n_tokens() == slot.task->params.cache_checkpoint) {
++                            break;
++                        }
++
+                         // break at the last user message, or at user messages at least min step past the last checkpoint
+-                        if (do_checkpoint && spans.is_user_start(slot.prompt.n_tokens())) {
++                        if (do_checkpoint && slot.task->params.cache_checkpoint <= 0 &&
++                                spans.is_user_start(slot.prompt.n_tokens())) {
+                             const auto pos = slot.prompt.n_tokens();
+                             const auto & checkpoints = slot.prompt.checkpoints;
+ 
+@@ -4487,7 +4641,7 @@ private:
+                         //  - 4 + n_ubatch
+                         //  - 4
+                         // ref: https://github.com/ggml-org/llama.cpp/pull/20288
+-                        if (do_checkpoint) {
++                        if (do_checkpoint && slot.task->params.cache_checkpoint <= 0) {
+                             static const int checkpoint_offsets[] = {4 + n_ubatch, 4};
+ 
+                             bool should_break = false;
+@@ -4511,6 +4665,8 @@ private:
+ 
+                     const bool near_prompt_end = slot.task->n_tokens() < slot.prompt.n_tokens() + n_ubatch;
+ 
++                    const bool is_requested_checkpoint = slot.task->params.cache_checkpoint > 0 &&
++                        n_tokens_start == slot.task->params.cache_checkpoint;
+                     const bool is_user_start = spans.is_user_start(n_tokens_start);
+                     const bool is_last_user_message = n_tokens_start == last_user_pos;
+ 
+@@ -4535,7 +4691,7 @@ private:
+                     } else {
+                         // skip ordinary mid-prompt checkpoints, unless the batch starts a user
+                         // message or we are near the end of the prompt
+-                        if (!is_user_start && !near_prompt_end) {
++                        if (!is_user_start && !near_prompt_end && !is_requested_checkpoint) {
+                             do_checkpoint = false;
+                         }
+                     }
+@@ -4552,10 +4708,16 @@ private:
+                     // do not checkpoint after mtmd chunks
+                     do_checkpoint = do_checkpoint && !has_mtmd;
+ 
++                    // Explicit plans use fixed batch cuts plus their notes/media
++                    // fences. Moving tail or last-user cuts would change the
++                    // prefix's rounding when only a later suffix is edited.
++                    do_checkpoint = do_checkpoint &&
++                        (slot.task->params.cache_checkpoint <= 0 || is_requested_checkpoint);
++
+                     // no need to create checkpoints that are too close together, unless it's the last user message
+                     do_checkpoint = do_checkpoint && (
+                             slot.prompt.checkpoints.empty() ||
+-                            is_last_user_message || near_prompt_end ||
++                            is_last_user_message || near_prompt_end || is_requested_checkpoint ||
+                             n_tokens_start > slot.prompt.checkpoints.back()->n_tokens + params_base.checkpoint_min_step);
+                     SLT_DBG(slot, "main/do_checkpoint = %s, pos_min = %d, pos_max = %d\n", do_checkpoint ? "yes" : "no", pos_min, pos_max);
+ 
+@@ -5293,6 +5455,30 @@ void server_context::set_video_decoder(const mtmd_helper_video_decoder * decoder
+ // server_routes
+ //
+ 
++static std::string exact_input_digest(const server_tokens & tokens, size_t count, const std::string & instance) {
++    if (count > tokens.size()) {
++        throw std::invalid_argument("cache boundary exceeds the prompt");
++    }
++    json identity = json::array({instance});
++    for (size_t i = 0; i < count; ++i) {
++        const auto token = tokens[i];
++        if (token != LLAMA_TOKEN_NULL) {
++            identity.push_back(token);
++            continue;
++        }
++        const auto & chunk = tokens.find_chunk(i);
++        const auto length = mtmd_input_chunk_get_n_tokens(chunk.get());
++        if (length == 0 || i + length > count) {
++            throw std::invalid_argument("cache boundary splits a media chunk");
++        }
++        identity.push_back(json::array({mtmd_input_chunk_get_id(chunk.get()), length,
++                                       mtmd_input_chunk_get_n_pos(chunk.get())}));
++        i += length - 1;
++    }
++    const auto bytes = identity.dump();
++    return hash_sha256_hex(bytes.data(), bytes.size());
++}
++
+ std::unique_ptr<server_res_generator> server_routes::handle_completions_impl(
+             const server_http_req & req,
+             server_task_type type,
+@@ -5355,6 +5541,17 @@ std::unique_ptr<server_res_generator> server_routes::handle_completions_impl(
+             task.id = rd.get_new_id();
+ 
+             task.tokens = std::move(inputs[i]);
++            if (data.contains("cache_request_digest") &&
++                data.at("cache_request_digest") != exact_input_digest(task.tokens, task.tokens.size(), cache_instance_id)) {
++                throw std::invalid_argument("cache preparation no longer matches this input or server instance");
++            }
++            if (data.contains("cache_prefix_digest")) {
++                const int64_t boundary = json_value(data, "cache_checkpoint", int64_t(0));
++                if (boundary <= 0 || boundary >= (int64_t) task.tokens.size() ||
++                    data.at("cache_prefix_digest") != exact_input_digest(task.tokens, boundary, cache_instance_id)) {
++                    throw std::invalid_argument("cache prefix digest does not match the requested boundary");
++                }
++            }
+             task.params = server_schema::eval_llama_cmpl_schema(
+                     ctx_server.vocab,
+                     params,
+@@ -5584,6 +5781,7 @@ server_routes::server_routes(const common_params & params, server_context & ctx_
+           ctx_server(*ctx_server.impl),
+           queue_tasks(ctx_server.impl->queue_tasks),
+           queue_results(ctx_server.impl->queue_results) {
++    cache_instance_id = gen_chatcmplid();
+     init_routes();
+ 
+     // note: this must be registered before load_model()
+@@ -6032,6 +6230,16 @@ void server_routes::init_routes() {
+             session);
+     };
+ 
++    this->get_cache_capabilities = [this](const server_http_req &) {
++        auto res = create_response();
++        res->ok({{"protocol", "exact-cache-v1"}, {"engine_instance", cache_instance_id},
++                 {"model", meta->model_name}, {"build", meta->build_info},
++                 {"context_tokens", meta->slot_n_ctx}, {"checkpoint_limit", params.n_ctx_checkpoints},
++                 {"exact_multimodal_checkpoints", params.n_ctx_checkpoints > 0},
++                 {"boundary_format", "message_prefix_count"}, {"max_boundaries", 16}});
++        return res;
++    };
++
+     this->post_chat_completions_tok = [this](const server_http_req & req) {
+         return handle_count_tokens(req, TASK_RESPONSE_TYPE_OAI_CHAT);
+     };
+@@ -7258,6 +7466,7 @@ std::unique_ptr<server_res_generator> server_routes::handle_count_tokens(const s
+             return res;
+     }
+ 
++    const json original_body = body;
+     common_chat_session session;
+     json body_parsed = oaicompat_chat_params_parse(
+             ctx_server.vocab,
+@@ -7268,18 +7477,71 @@ std::unique_ptr<server_res_generator> server_routes::handle_count_tokens(const s
+     json prompt = body_parsed.at("prompt");
+     // SRV_DBG("prompt = %s\n", prompt.dump().c_str());
+ 
+-    // TODO @ngxson : refactor this code block, move this to server-common and reuse it in other places
+-    size_t n_tokens;
+-    if (ctx_server.mctx != nullptr) {
+-        n_tokens = process_mtmd_chat_prompt(ctx_server.mctx, session, files, ctx_server.init_opt, true).size();
+-    } else {
+-        n_tokens = tokenize_mixed(ctx_server.vocab, prompt, true, true).size();
+-    }
+-
+-    json response = {{"input_tokens", static_cast<int64_t>(n_tokens)}};
++    auto tokenize = [&](json input) {
++        std::vector<raw_buffer> input_files;
++        common_chat_session input_session;
++        const auto parsed = oaicompat_chat_params_parse(ctx_server.vocab, input, meta->chat_params, input_files, input_session);
++        if (ctx_server.mctx != nullptr) {
++            return process_mtmd_chat_prompt(ctx_server.mctx, input_session, input_files, ctx_server.init_opt, true);
++        }
++        return server_tokens(tokenize_mixed(ctx_server.vocab, parsed.at("prompt"), true, true), false);
++    };
++    auto tokens = ctx_server.mctx != nullptr
++        ? process_mtmd_chat_prompt(ctx_server.mctx, session, files, ctx_server.init_opt, true)
++        : server_tokens(tokenize_mixed(ctx_server.vocab, prompt, true, true), false);
++    json response = {{"input_tokens", static_cast<int64_t>(tokens.size())}};
+     if (is_oai) {
+         response["object"] = "response.input_tokens";
+     }
++    if (body.contains("boundaries")) {
++        const auto & boundaries = body.at("boundaries");
++        if (!boundaries.is_array() || boundaries.size() > 16 || !body.at("messages").is_array()) {
++            throw std::invalid_argument("boundaries must contain at most 16 message prefix counts");
++        }
++        response["protocol"] = "exact-cache-v1";
++        response["engine_instance"] = cache_instance_id;
++        response["request_digest"] = exact_input_digest(tokens, tokens.size(), cache_instance_id);
++        response["boundaries"] = json::array();
++        response["media"] = json::array();
++        for (size_t i = 0; i < tokens.size(); ++i) {
++            if (tokens[i] != LLAMA_TOKEN_NULL) {
++                continue;
++            }
++            const auto & chunk = tokens.find_chunk(i);
++            const auto length = mtmd_input_chunk_get_n_tokens(chunk.get());
++            response["media"].push_back({{"token_start", i}, {"token_end", i + length},
++                {"position_start", tokens.pos_next(i)}, {"position_end", tokens.pos_next(i + length)},
++                {"content_digest", mtmd_input_chunk_get_id(chunk.get())},
++                {"prefix_before_digest", exact_input_digest(tokens, i, cache_instance_id)},
++                {"prefix_after_digest", exact_input_digest(tokens, i + length, cache_instance_id)}});
++            i += length - 1;
++        }
++        for (const auto & boundary : boundaries) {
++            if (!boundary.is_object() || !boundary.contains("messages") || !boundary.at("messages").is_number_integer() ||
++                !boundary.contains("name") || !boundary.at("name").is_string() || boundary.at("name").get<std::string>().size() > 128) {
++                throw std::invalid_argument("each boundary requires a name and integer messages prefix count");
++            }
++            const int64_t count = boundary.at("messages").get<int64_t>();
++            if (count < 1 || count >= (int64_t) body.at("messages").size()) {
++                throw std::invalid_argument("boundary messages must be inside the full message list");
++            }
++            json prefix = original_body;
++            prefix.erase("boundaries");
++            prefix["messages"] = json::array();
++            for (int64_t i = 0; i < count; ++i) {
++                prefix["messages"].push_back(original_body.at("messages")[(size_t) i]);
++            }
++            auto candidate = tokenize(prefix);
++            // Chat templates can change closing or generation delimiters on a shortened message list.
++            const auto common = tokens.get_common_prefix(candidate);
++            if (common == 0 || common >= tokens.size()) {
++                throw std::invalid_argument("message boundary has no reusable prefix inside the full input");
++            }
++            response["boundaries"].push_back({{"name", boundary.at("name")}, {"messages", count},
++                {"token_index", common}, {"position", tokens.pos_next(common)},
++                {"prefix_digest", exact_input_digest(tokens, common, cache_instance_id)}});
++        }
++    }
+     res->ok(response);
+     return res;
+ }
+diff --git a/tools/server/server-context.h b/tools/server/server-context.h
+index 25b8e23..dbfd860 100644
+--- a/tools/server/server-context.h
++++ b/tools/server/server-context.h
+@@ -124,6 +124,7 @@ struct server_routes {
+     server_http_context::handler_t post_completions_oai;
+     server_http_context::handler_t post_chat_completions;
+     server_http_context::handler_t post_chat_completions_tok;
++    server_http_context::handler_t get_cache_capabilities;
+     server_http_context::handler_t post_control;
+     server_http_context::handler_t post_responses_oai;
+     server_http_context::handler_t post_responses_tok_oai;
+@@ -165,6 +166,7 @@ private:
+ 
+     // using unique_ptr to allow late initialization of const
+     std::unique_ptr<const server_context_meta> meta;
++    std::string cache_instance_id;
+ 
+     const common_params & params;
+     server_context_impl & ctx_server;
+diff --git a/tools/server/server-schema.cpp b/tools/server/server-schema.cpp
+index e111e98..691fed4 100644
+--- a/tools/server/server-schema.cpp
++++ b/tools/server/server-schema.cpp
+@@ -33,6 +33,10 @@ std::vector<std::unique_ptr<field>> make_llama_cmpl_schema(const common_params &
+     add((new field_bool("cache_prompt", params.cache_prompt))
+         ->set_desc("Re-use KV cache from a previous request if possible. This way the common prefix does not have to be re-processed, only the suffix that differs between the requests"));
+ 
++    add((new field_num("cache_checkpoint", params.cache_checkpoint))
++        ->set_hard_limits(0, INT32_MAX)
++        ->set_desc("Exact token boundary for a recurrent-state checkpoint; media chunks are indivisible; 0 disables"));
++
+     add((new field_bool("return_tokens", params.return_tokens))
+         ->set_desc("Return the raw generated token ids in the `tokens` field"));
+ 
+diff --git a/tools/server/server-slot-sched.cpp b/tools/server/server-slot-sched.cpp
+index 526a144..a887b39 100644
+--- a/tools/server/server-slot-sched.cpp
++++ b/tools/server/server-slot-sched.cpp
+@@ -10,7 +10,7 @@
+ // server_prompt
+ //
+ 
+-server_prompt_reuse server_prompt::get_reuse(int32_t n_prefix, bool has_new_tokens, int32_t n_swa, llama_pos pos_min) const {
++server_prompt_reuse server_prompt::get_reuse(int32_t n_prefix, bool has_new_tokens, int32_t n_swa, llama_pos pos_min, bool require_checkpoint) const {
+     server_prompt_reuse res;
+     res.n_past   = n_prefix;
+     res.pos_next = tokens.pos_next(n_prefix);
+@@ -22,7 +22,7 @@ server_prompt_reuse server_prompt::get_reuse(int32_t n_prefix, bool has_new_toke
+     // a state or a checkpoint is useful when its pos_min is below this threshold
+     const auto pos_min_thold = std::max(0, n_swa > 0 ? pos_eval - n_swa + 2 : pos_eval);
+ 
+-    if (pos_min < pos_min_thold) {
++    if (!require_checkpoint && pos_min < pos_min_thold) {
+         return res;
+     }
+ 
+diff --git a/tools/server/server-slot-sched.h b/tools/server/server-slot-sched.h
+index f1be0fe..c1f4a17 100644
+--- a/tools/server/server-slot-sched.h
++++ b/tools/server/server-slot-sched.h
+@@ -50,7 +50,7 @@ struct server_prompt {
+     // n_swa: 0 if a state must end right before the next token (no SWA, or recurrent)
+     // pos_min: min position of the live state
+     // n_past == 0 without a checkpoint means that nothing can be reused
+-    server_prompt_reuse get_reuse(int32_t n_prefix, bool has_new_tokens, int32_t n_swa, llama_pos pos_min) const;
++    server_prompt_reuse get_reuse(int32_t n_prefix, bool has_new_tokens, int32_t n_swa, llama_pos pos_min, bool require_checkpoint = false) const;
+ };
+ 
+ struct server_prompt_data {
+diff --git a/tools/server/server-task.cpp b/tools/server/server-task.cpp
+index 54c4ae5..54776c8 100644
+--- a/tools/server/server-task.cpp
++++ b/tools/server/server-task.cpp
+@@ -68,6 +68,7 @@ json task_params::to_json(bool only_metrics) const {
+             {"max_tokens",                n_predict},
+             {"n_predict",                 n_predict}, // TODO: deduplicate?
+             {"n_keep",                    n_keep},
++            {"cache_checkpoint",          cache_checkpoint},
+             {"n_discard",                 n_discard},
+             {"ignore_eos",                sampling.ignore_eos},
+             {"stream",                    stream},
+diff --git a/tools/server/server-task.h b/tools/server/server-task.h
+index 865b4c9..bd55c2f 100644
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -89,6 +89,8 @@ struct task_params {
+     int32_t n_indent  =  0; // minimum line indentation for the generated text in number of whitespace characters
+     int32_t n_cmpl    =  1; // number of completions to generate from this prompt
+ 
++    int32_t cache_checkpoint = 0; // optional exact prefix checkpoint, 0 disables
++
+     int32_t n_cache_reuse = 0; // min chunk size to attempt reusing from the cache via KV shifting (0 = disabled)
+ 
+     int64_t t_max_prompt_ms  = -1; // TODO: implement
+diff --git a/tools/server/server.cpp b/tools/server/server.cpp
+index 1d1774a..3ef7fca 100644
+--- a/tools/server/server.cpp
++++ b/tools/server/server.cpp
+@@ -217,6 +217,8 @@ static void server_register_routes(server_http_context & ctx_http, server_routes
+     ctx_http.post("/tokenize",                 ex_wrapper(routes.post_tokenize));
+     ctx_http.post("/detokenize",               ex_wrapper(routes.post_detokenize));
+     ctx_http.post("/apply-template",           ex_wrapper(routes.post_apply_template));
++    ctx_http.get ("/v1/cache/capabilities", ex_wrapper(routes.get_cache_capabilities));
++    ctx_http.post("/v1/chat/completions/prepare", ex_wrapper(routes.post_chat_completions_tok));
+     // token counting
+     ctx_http.post("/chat/completions/input_tokens",    ex_wrapper(routes.post_chat_completions_tok));
+     ctx_http.post("/v1/chat/completions/input_tokens", ex_wrapper(routes.post_chat_completions_tok));

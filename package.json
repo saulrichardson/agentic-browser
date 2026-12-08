@@ -1,0 +1,25 @@
+{
+  "name": "rehearsal-browser",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "An editable-workspace browser agent that rehearses, reviews, and replays actions.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "npm run check && npm run test:agent",
+    "agent": "node packages/browser-use-desktop/working/vm/agent.mjs",
+    "test:agent": "node scripts/test.mjs",
+    "test:python": "python3 -B scripts/test-python.py",
+    "setup:vm": "node scripts/setup-vm.mjs",
+    "build:server": "python3 scripts/server.py build",
+    "download:model": "python3 scripts/server.py download",
+    "serve": "python3 scripts/server.py serve",
+    "doctor": "node scripts/doctor.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}
