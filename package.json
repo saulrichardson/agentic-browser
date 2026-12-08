@@ -1,6 +1,6 @@
 {
-  "name": "rehearsal-browser",
-  "version": "0.1.0",
+  "name": "agentic-browser",
+  "version": "0.1.1",
   "private": true,
   "license": "MIT",
   "description": "An editable-workspace browser agent that rehearses, reviews, and replays actions.",

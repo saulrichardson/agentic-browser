@@ -79,7 +79,7 @@ def main():
             if abort.is_set():
                 raise RuntimeError('download cancelled after another range failed')
             try:
-                req = urllib.request.Request(url, headers={'Range': f'bytes={start}-{end}', 'User-Agent': 'rehearsal-browser'})
+                req = urllib.request.Request(url, headers={'Range': f'bytes={start}-{end}', 'User-Agent': 'agentic-browser'})
                 with urllib.request.urlopen(req, timeout=60) as response:
                     expected = f'bytes {start}-{end}/{spec["size"]}'
                     if response.status != 206 or response.headers.get('Content-Range') != expected:

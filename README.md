@@ -1,10 +1,10 @@
-# Rehearsal Browser
+# Agentic Browser
 
 **A browser agent that rehearses before it acts.**
 
 Give the agent a task. It sees the live browser, tries its actions on an isolated running copy, reviews the result, and then replays the approved actions in the live browser. A compact, editable workspace carries its notes and useful evidence forward without accumulating every old page view.
 
-[Download source](https://github.com/saulrichardson/rehearsal-browser/archive/refs/heads/main.zip) · [Releases](https://github.com/saulrichardson/rehearsal-browser/releases) · [Watch the demo](https://github.com/saulrichardson/rehearsal-browser/releases/download/v0.1.0/browser-agent-demo.mp4) · [Project poster](docs/poster/poster.pdf) · [How it works](docs/architecture.md)
+[Download source](https://github.com/saulrichardson/agentic-browser/archive/refs/heads/main.zip) · [Releases](https://github.com/saulrichardson/agentic-browser/releases) · [Watch the demo](https://github.com/saulrichardson/agentic-browser/releases/download/v0.1.1/browser-agent-demo.mp4) · [Project poster](docs/poster/poster.pdf) · [How it works](docs/architecture.md)
 
 ![Project poster: editable context, clone-first browser actions, and efficient model serving](docs/poster/poster.png)
 
@@ -37,8 +37,8 @@ xcode-select --install
 brew install node@24 python@3.12 cmake lima
 export PATH="$(brew --prefix node@24)/bin:$(brew --prefix python@3.12)/libexec/bin:$PATH"
 
-git clone https://github.com/saulrichardson/rehearsal-browser.git
-cd rehearsal-browser
+git clone https://github.com/saulrichardson/agentic-browser.git
+cd agentic-browser
 npm ci
 npm run doctor
 npm test
