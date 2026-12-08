@@ -16,6 +16,14 @@ npm run agent -- /absolute/path/browser /absolute/path/endpoint.json /absolute/p
 
 An optional final URL navigates the live browser before the task. Each invocation creates a `clone-agent-*` directory beside `live/`, holding the task archive and action evidence. The browser is headless; screenshots and accessibility trees are the model's view. At task completion or Ctrl-C, the launcher closes its owned runtime and VM.
 
+## Verify a new installation
+
+```sh
+npm run test:vm -- /absolute/path/browser
+```
+
+This boots the VM, creates a page with unsaved form input and JavaScript state, forks it, and checks that both survive in the clone. It also captures a screenshot and exercises the guest worker. It uses scripted checks and needs no model. Run it on a dedicated installation because it navigates its live page.
+
 ## Troubleshooting
 
 - **Snapshot permission denied:** unlock the Mac and its login keychain. Virtualization save/restore requires a usable keychain.

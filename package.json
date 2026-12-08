@@ -17,7 +17,8 @@
     "build:server": "python3 scripts/server.py build",
     "download:model": "python3 scripts/server.py download",
     "serve": "python3 scripts/server.py serve",
-    "doctor": "node scripts/doctor.mjs"
+    "doctor": "node scripts/doctor.mjs",
+    "test:vm": "node packages/browser-use-desktop/working/vm/smoke.mjs"
   },
   "devDependencies": {
     "playwright": "1.61.1"
