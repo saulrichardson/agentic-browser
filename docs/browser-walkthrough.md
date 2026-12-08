@@ -14,4 +14,4 @@ After replay, the workspace shows actual live evidence and a delivery receipt. I
 
 Old views leave the current workspace but remain in the archive. Notes can preserve source facts, unfinished constraints and useful reasoning. Exact inference reuse restores only an unchanged prompt prefix; edited regions and everything after them are recomputed.
 
-Once live evidence supports completion, the model returns `{"decision":"finish","answer":"..."}`. That final claim is still subject to independent evaluation. See [architecture](architecture.md) for the contract for the execution contract.
+Once live evidence supports completion, the model returns `{"decision":"finish","answer":"..."}`. That final claim is still subject to independent evaluation. See [architecture](architecture.md) for the execution contract.
