@@ -224,12 +224,12 @@
 
   <!-- ===================== LEAD + STATS ===================== -->
   <section class="lead-row">
-    <div class="lead"><span class="tag">The idea</span>A browser agent that keeps every page view fills its prompt with stale information. A wrong click can submit a live form, and a large model can strain a laptop’s memory. Our agent <b>replaces old views</b>, <b>rehearses actions offline</b>, and targets a <b>32 GiB Mac</b> through compression and on-demand reads.</div>
+    <div class="lead"><span class="tag">The idea</span>A browser agent that keeps every page view fills its prompt with stale information. A wrong click can submit a live form, and a large model can strain a laptop’s memory. Our agent <b>replaces old views</b>, <b>rehearses actions offline</b>, and runs on an <b>Apple Silicon Mac</b> through compression and on-demand reads.</div>
     <div class="stats">
       <div class="stat"><div class="v" style="color:var(--crimson)">~20×</div><div class="l">smaller context in the turn-50 example</div></div>
       <div class="stat"><div class="v" style="color:var(--crimson)">0</div><div class="l">stale page views kept by default</div></div>
       <div class="stat"><div class="v" style="color:var(--navy)">~7×</div><div class="l">Warm 4K text-prefix reuse<br><span style="white-space:nowrap;font-size:0.92em">Reply starts · 2.29–2.64 s → 0.35 s</span></div></div>
-      <div class="stat"><div class="v" style="color:var(--navy)">~11 GiB</div><div class="l">on SSD helps the model<br>fit in 32 GiB</div></div>
+      <div class="stat"><div class="v" style="color:var(--navy)">~11 GiB</div><div class="l">on SSD helps the model<br>fit on a laptop</div></div>
       <div class="stat"><div class="v" style="color:var(--teal)">$0</div><div class="l">Per-token API fees<br>when serving locally.</div></div>
     </div>
   </section>
@@ -247,9 +247,9 @@
         </div>
       </div>
 
-      <!-- 1A suffix editing -->
+      <!-- 1A editable workspace -->
       <div class="block">
-        <h3>Suffix editing: a workspace, not a transcript</h3>
+        <h3>An editable workspace, not a transcript</h3>
         <svg viewBox="0 0 1240 520" role="img" aria-label="Append versus edit context over three steps">
           <defs>
             <pattern id="hatchOld" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -407,7 +407,7 @@
         <div class="num" style="background:var(--navy)">2</div>
         <div>
           <h2>Serving Qwen4 on a laptop</h2>
-          <p>Qwen4-35B-A3B on Apple Silicon, targeting 32 GiB of unified memory.</p>
+          <p>Qwen4-35B-A3B on Apple Silicon with compact weights and on-demand reads.</p>
         </div>
       </div>
 
@@ -454,7 +454,7 @@
           <rect x="1384" y="44" width="400" height="166" rx="8" fill="#eef2f8"/>
           <path d="M1326,236 h516 l-26,24 h-464 z" fill="#1c1f26"/>
           <text x="1584" y="119" text-anchor="middle" font-size="40" font-weight="700" fill="#1f3a5f">Apple Silicon</text>
-          <text x="1584" y="157" text-anchor="middle" font-size="23" fill="#1c1f26">32 GiB memory target</text>
+          <text x="1584" y="157" text-anchor="middle" font-size="23" fill="#1c1f26">Local Mac deployment</text>
         </svg>
       </div>
 

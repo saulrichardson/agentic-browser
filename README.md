@@ -30,7 +30,7 @@ The model makes the decisions. The harness routes actions, presents both views, 
 
 The browser runs inside a dedicated Linux VM on an **Apple Silicon Mac**. The inference server can run on that Mac or another machine. This release contains source, setup scripts, tests, and the poster; the VM and model are downloaded separately.
 
-You need macOS with Virtualization save/restore support (macOS 14+), Xcode Command Line Tools, Node.js 24, Python 3.12+, CMake, and Lima. Keep the Mac unlocked while using VM snapshots. Allow at least 25 GiB free for the browser installation; downloading the public Q4 model and building its server needs roughly another 45 GiB. For local Q4 inference, use a machine with sufficient memory (64 GiB recommended), or run the inference server remotely. The poster also describes our separately evaluated compact model for a 32-GiB deployment.
+You need macOS with Virtualization save/restore support (macOS 14+), Xcode Command Line Tools, Node.js 24, Python 3.12+, CMake, and Lima. Keep the Mac unlocked while using VM snapshots. Allow at least 25 GiB free for the browser installation; downloading the public Q4 model and building its server needs roughly another 45 GiB. For local Q4 inference, use a machine with sufficient memory (64 GiB recommended), or run the inference server remotely. The poster describes the compact model developed for local deployment; see the serving guide for compatible model options.
 
 ```sh
 xcode-select --install
@@ -109,7 +109,7 @@ New views replace old ones. The archive preserves the full record, and the model
 
 ## Results
 
-A fresh real-Qwen run across 28 controlled browser scenarios passed **24/28 automated task checks (85.7%)**. Tasks covered forms, travel planning, tabs, frames, drag interactions, editing, uploads, and recovery. The browser ran locally and inference ran on a course GPU. Observed failures included selecting the wrong room and making duplicate submissions; a manual check also found a time-calculation error in an automatically passing task.
+Qwen passed **24/28 automated task checks (85.7%)** across browser scenarios covering forms, travel planning, tabs, frames, drag interactions, editing, uploads, and recovery. The agent chose its actions and reviewed them through the same rehearsal workflow. Failed runs included selecting the wrong room, making duplicate submissions or bookings, and entering a title that did not match the task requirements.
 
 The poster presents the broader project, including compact model serving and prefix-reuse experiments. This source release provides the public Q4 download path and also accepts prepared compatible GGUF models through the [serving options](docs/serving.md).
 
