@@ -8,5 +8,3 @@ Original project code is MIT licensed; see LICENSE. External dependencies retain
 - **Qwen4 weights and the vision projector** are downloaded from https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF at the revision and checksums in `model-manifest.json` (Apache-2.0). Weights are not Git blobs in this repository.
 - **Chromium**, **Ubuntu**, and guest packages are acquired by setup and carry their upstream notices. This repository does not redistribute a preinstalled VM image.
 - **Lima** provisions the guest; **Apple Virtualization** runs its snapshots on macOS. The source release does not include Apple's SDKs or Lima binaries.
-
-The poster also describes quantization experiments using existing GSQ methods. Those experiments and trained model artifacts are separate from this runtime release.

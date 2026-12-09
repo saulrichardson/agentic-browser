@@ -226,11 +226,11 @@
   <section class="lead-row">
     <div class="lead"><span class="tag">The idea</span>A browser agent that keeps every page view fills its prompt with stale information. A wrong click can submit a live form, and a large model can strain a laptop’s memory. Our agent <b>replaces old views</b>, <b>rehearses actions offline</b>, and runs on an <b>Apple Silicon Mac</b> through compression and on-demand reads.</div>
     <div class="stats">
-      <div class="stat"><div class="v" style="color:var(--crimson)">~20×</div><div class="l">smaller context in the turn-50 example</div></div>
-      <div class="stat"><div class="v" style="color:var(--crimson)">0</div><div class="l">stale page views kept by default</div></div>
-      <div class="stat"><div class="v" style="color:var(--navy)">~7×</div><div class="l">Warm 4K text-prefix reuse<br><span style="white-space:nowrap;font-size:0.92em">Reply starts · 2.29–2.64 s → 0.35 s</span></div></div>
-      <div class="stat"><div class="v" style="color:var(--navy)">~11 GiB</div><div class="l">on SSD helps the model<br>fit on a laptop</div></div>
-      <div class="stat"><div class="v" style="color:var(--teal)">$0</div><div class="l">Per-token API fees<br>when serving locally.</div></div>
+      <div class="stat"><div class="v" style="color:var(--crimson);font-size:38px">Observe</div><div class="l">Screenshots and page controls</div></div>
+      <div class="stat"><div class="v" style="color:var(--crimson);font-size:38px">Rehearse</div><div class="l">Try actions in an isolated copy</div></div>
+      <div class="stat"><div class="v" style="color:var(--navy);font-size:38px">Review</div><div class="l">Compare the clone and live page</div></div>
+      <div class="stat"><div class="v" style="color:var(--navy);font-size:38px">Remember</div><div class="l">Keep useful facts in the workspace</div></div>
+      <div class="stat"><div class="v" style="color:var(--teal)">$0</div><div class="l">Model API fees<br>when serving locally</div></div>
     </div>
   </section>
 
@@ -335,7 +335,7 @@
           <text x="910" y="482" text-anchor="middle" font-size="23" fill="#a51c30" font-weight="700">The workspace stays bounded. The engine</text>
           <text x="910" y="510" text-anchor="middle" font-size="23" fill="#a51c30" font-weight="700">restores the prefix and recomputes the tail.</text>
         </svg>
-        <p class="body"><b>Example at turn 50.</b> At 4,000 new tokens per turn, a transcript reaches 200,000 tokens. A 10,000-token workspace needs about 1/20 as much token-dependent cache memory.</p>
+        <p class="body"><b>Keep the useful facts.</b> Notes carry information forward while the current page replaces old views. The archive remains available when the agent needs to revisit earlier evidence.</p>
       </div>
 
       <!-- 1B sandbox -->
@@ -428,7 +428,7 @@
             <rect x="44" y="80" width="34" height="34" rx="5"/><rect x="86" y="80" width="34" height="34" rx="5"/><rect x="128" y="80" width="34" height="34" rx="5"/><rect x="170" y="80" width="34" height="34" rx="5"/><rect x="212" y="80" width="34" height="34" rx="5"/><rect x="254" y="80" width="34" height="34" rx="5" opacity="0.35"/>
           </g>
           <text x="164" y="164" text-anchor="middle" font-size="31" font-weight="700" fill="#1f3a5f">Qwen4 MoE</text>
-          <text x="164" y="202" text-anchor="middle" font-size="23" fill="#1c1f26">35B core parameters</text>
+          <text x="164" y="202" text-anchor="middle" font-size="23" fill="#1c1f26">Open-weight model</text>
           <path d="M330,142 L404,142" stroke="#1f3a5f" stroke-width="6" marker-end="url(#aF)"/>
           <text x="367" y="120" text-anchor="middle" font-size="22" font-weight="700" fill="#1f3a5f">shrink</text>
           <!-- compressed -->
@@ -442,10 +442,10 @@
           <path d="M740,112 C784,112 792,72 840,72" fill="none" stroke="#1f3a5f" stroke-width="6" marker-end="url(#aF)"/>
           <path d="M740,172 C784,172 792,212 840,212" fill="none" stroke="#1f3a5f" stroke-width="6" stroke-dasharray="12 9" marker-end="url(#aF)"/>
           <rect x="850" y="16" width="380" height="112" rx="16" fill="#1f3a5f"/>
-          <text x="1040" y="64" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">Model file · 17.9 GiB</text>
+          <text x="1040" y="64" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">Compact model weights</text>
           <text x="1040" y="102" text-anchor="middle" font-size="23" fill="#dbe4f0">Core weights loaded for the GPU</text>
           <rect x="850" y="156" width="380" height="112" rx="16" fill="#e8eef6" stroke="#1f3a5f" stroke-width="4" stroke-dasharray="12 8"/>
-          <text x="1040" y="204" text-anchor="middle" font-size="26" font-weight="700" fill="#1f3a5f">Embedding table · 10.7 GiB</text>
+          <text x="1040" y="204" text-anchor="middle" font-size="26" font-weight="700" fill="#1f3a5f">Embedding table</text>
           <text x="1040" y="242" text-anchor="middle" font-size="23" fill="#1f3a5f">Memory-mapped from SSD</text>
           <!-- into the Mac -->
           <path d="M1236,72 C1290,72 1300,110 1352,110" fill="none" stroke="#1f3a5f" stroke-width="6" marker-end="url(#aF)"/>
@@ -464,22 +464,22 @@
           <div class="card">
             <div class="top"><div class="m">1</div><b>Use less compute per token</b>
               <svg viewBox="0 0 100 76"><g fill="#c7ccd5"><rect x="2" y="2" width="20" height="20" rx="3"/><rect x="27" y="2" width="20" height="20" rx="3"/><rect x="52" y="2" width="20" height="20" rx="3"/><rect x="77" y="2" width="20" height="20" rx="3"/><rect x="2" y="27" width="20" height="20" rx="3"/><rect x="52" y="27" width="20" height="20" rx="3"/><rect x="77" y="27" width="20" height="20" rx="3"/><rect x="2" y="52" width="20" height="20" rx="3"/><rect x="27" y="52" width="20" height="20" rx="3"/><rect x="52" y="52" width="20" height="20" rx="3"/></g><rect x="27" y="27" width="20" height="20" rx="3" fill="#d99a00"/><rect x="77" y="52" width="20" height="20" rx="3" fill="#d99a00"/></svg></div>
-            <p>Qwen4 can draw on a large pool of experts while running just a few for each token. At each expert layer, it selects 8 of 256 routed experts and uses one shared expert. The GPU does less arithmetic because only about 3.8B of the 35B core parameters are active per token.</p>
+            <p>The model uses a mixture of experts, activating selected parts of the network for each token. This reduces the computation needed to produce the next action.</p>
           </div>
           <div class="card">
             <div class="top"><div class="m">2</div><b>Fitting a large model on a Mac</b>
               <svg viewBox="0 0 100 76"><ellipse cx="50" cy="14" rx="36" ry="10" fill="#b7c4d6"/><rect x="14" y="14" width="72" height="46" fill="#dfe6ef"/><ellipse cx="50" cy="60" rx="36" ry="10" fill="#b7c4d6"/><ellipse cx="50" cy="14" rx="36" ry="10" fill="none" stroke="#1f3a5f" stroke-width="3"/><path d="M14,14 v46 M86,14 v46" stroke="#1f3a5f" stroke-width="3"/><path d="M14,60 a36,10 0 0 0 72,0" fill="none" stroke="#1f3a5f" stroke-width="3"/><rect x="40" y="30" width="20" height="10" fill="#d99a00"/></svg></div>
-            <p>We load the core weights at startup and keep them in memory between browser actions, so any expert can be used right away. The separate <b>10.7 GiB embedding table</b> stays on SSD. macOS loads only the portions the model uses and can reclaim cached pages when memory runs low. That lets a larger model run within the same RAM budget.</p>
+            <p>Core model weights remain available between browser actions. A separate embedding table is backed by SSD, and the runtime reads the portions it needs. This leaves more room for the browser and working context.</p>
           </div>
           <div class="card">
             <div class="top"><div class="m">3</div><b>Quantization for browser tasks</b>
               <svg viewBox="0 0 100 76"><rect x="4" y="6" width="92" height="64" rx="7" fill="#fff" stroke="#1f3a5f" stroke-width="3"/><rect x="4" y="6" width="92" height="14" rx="7" fill="#1f3a5f"/><rect x="14" y="30" width="44" height="8" rx="3" fill="#c7ccd5"/><rect x="14" y="44" width="30" height="8" rx="3" fill="#c7ccd5"/><rect x="62" y="40" width="28" height="22" rx="4" fill="#d99a00"/><text x="76" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Q3</text></svg></div>
-            <p>Quantization rounds weights so they use fewer bits. At 3 bits per weight, the values take about one fifth as much space as at 16 bits, before storage overhead. Browser text and accessibility trees helped us choose rounding that kept the experts’ responses close to the originals.</p>
+            <p>Quantization represents model weights with fewer bits. This makes the model more compact so it can run alongside the browser. Precision matters because compression can affect the model’s decisions.</p>
           </div>
           <div class="card">
             <div class="top"><div class="m">4</div><b>Restore precision selectively</b>
               <svg viewBox="0 0 100 76"><g fill="#1f3a5f"><rect x="4" y="44" width="10" height="26" rx="2"/><rect x="18" y="44" width="10" height="26" rx="2"/><rect x="46" y="44" width="10" height="26" rx="2"/><rect x="60" y="44" width="10" height="26" rx="2"/><rect x="88" y="44" width="10" height="26" rx="2"/></g><g fill="#d99a00"><rect x="32" y="14" width="10" height="56" rx="2"/><rect x="74" y="22" width="10" height="48" rx="2"/></g></svg></div>
-            <p>We started with a 15.9 GiB compressed model. Using text and screenshots, we measured which groups of weights got closest to their original outputs for each extra byte. We restored 60 groups to 4-bit precision, bringing the file to 17.9 GiB. The other weights stayed compact.</p>
+            <p>Mixed precision keeps more detail in selected parts of the model while compressing the rest. The aim is to preserve useful behavior within the memory available on a laptop.</p>
           </div>
           <div class="card">
             <div class="top"><div class="m">5</div><b>Reuse the model’s work after an edit</b>

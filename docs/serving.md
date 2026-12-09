@@ -10,7 +10,7 @@ The browser agent uses the included llama.cpp patch for exact text-and-image pre
 npm run serve
 ```
 
-This starts one slot with a 32K context, two exact checkpoints, F16 cache state, and a 1024–2048-token image budget. It binds loopback and writes `.local/server/endpoint.json`. The server stays in the foreground; Ctrl-C stops it.
+The server listens on `127.0.0.1:18320` and writes `.local/server/endpoint.json`. Keep it running while the agent works; Ctrl-C stops it.
 
 To use an existing compatible model:
 
@@ -33,8 +33,6 @@ ssh -N -L 18320:127.0.0.1:18320 YOUR_GPU_HOST
 
 Copy `examples/endpoint.json` to `.local/endpoint.json` on the Mac and pass that file to `npm run agent`. The example uses the `browser-agent` model alias set by the server launcher. If your separately managed endpoint requires authentication, add `"apiKeyFile": "/absolute/path/to/key-file"`; keep the key and endpoint file outside Git.
 
-## How reuse works
+## Context reuse
 
-`GET /v1/cache/capabilities` reports model context and exact multimodal support. The client prepares each complete request through `POST /v1/chat/completions/prepare`, which determines legal token/media boundaries and binds their identities. The generation request carries those preparation digests.
-
-The stable instructions/objective prefix is retained before editable notes. The latest view follows notes, evidence and active work. Changed content is recomputed; compatible unchanged state can be reused. A server restart invalidates previous preparation identities. These inference checkpoints are independent of browser VM snapshots.
+The included engine reuses computation for unchanged text and images. Edited content is processed again. Use this engine rather than a generic API-compatible server, because the agent depends on its context-preparation support.

@@ -4,7 +4,7 @@ The native Swift controller uses Apple's Virtualization framework to run an ARM6
 
 ## Setup
 
-Follow the image download and `npm run setup:vm` commands in [the README](../README.md). The installer creates a dedicated Lima provisioning instance, installs the guest, stops it, and copies its disk into the requested installation. No host directories are mounted in the guest. The installation contains a signed `vm-runner`, `live/disk.raw`, EFI state and a private control token. The disk is 16 GiB logical size, with space for guest swap.
+Follow the image download and `npm run setup:vm` commands in [setup](setup.md). The installer provisions a dedicated guest and builds the native VM controller. No host directories are mounted in the guest.
 
 Use a new directory for each independent installation. Do not copy a running disk or run two agent processes against the same installation. The browser profile persists in the live disk; clones inherit its state at the time of rehearsal.
 

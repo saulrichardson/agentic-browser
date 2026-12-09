@@ -1,17 +1,9 @@
-# A clone-first browser turn
+# Updating a shipping address
 
-Suppose the task is to update a shipping address. The workspace shows the user's objective, editable Notes, selected Evidence, Active work and the current live screenshot and accessibility tree.
+The agent starts with the task and a view of the live browser. It reads the address form and proposes the changes using ordinary browser actions. The harness runs those actions in an isolated copy of the browser.
 
-The model returns `{"decision":"propose","intent":"Update the shipping address","actions":[...]}` with ordinary actions addressed to that live view. It does not select a clone or live execution mode. The harness forks the live VM and executes the actions in the disconnected clone, recording the browser operations.
+The model then sees the filled form in the clone alongside the live page. If the address is wrong, it discards the proposal and tries again. If the result matches the task, it accepts the proposal and the harness replays the actions live.
 
-The next workspace shows the resulting clone screenshot and accessibility tree alongside a fresh live screenshot and accessibility tree. Active work includes the proposed intent and readable results. The model can update Notes or retrieve historical Evidence with `{"decision":"edit",...}` while that review remains pending.
+The live site may return a validation error or ask for another step. The agent reads that result and continues through the same rehearsal-and-review process. It checks the live page for confirmation before reporting completion.
 
-If the address is wrong, the model returns `{"decision":"discard"}`. The harness closes the clone and shows live state. The model may then propose corrected actions from that live view. It cannot add a new proposal to an unresolved review.
-
-If the model approves, it returns `{"decision":"accept"}`. The harness binds that decision to the presented review and consumes it once before replaying the recorded operations. Protocol handles are translated where actual browser identities support it; coordinates retain their reviewed values. An unresolved handle stops the remaining replay rather than selecting a similar-looking element.
-
-After replay, the workspace shows actual live evidence and a delivery receipt. If Save returns a validation error, the model can propose a correction in a new clone. If a connection drops after Save was sent, the receipt distinguishes that uncertain operation from operations acknowledged or never issued. The model decides how to inspect and recover; the harness never blindly resends the batch.
-
-Old views leave the current workspace but remain in the archive. Notes can preserve source facts, unfinished constraints and useful reasoning. Exact inference reuse restores only an unchanged prompt prefix; edited regions and everything after them are recomputed.
-
-Once live evidence supports completion, the model returns `{"decision":"finish","answer":"..."}`. That final claim is still subject to independent evaluation. See [architecture](architecture.md) for the execution contract.
+Throughout the task, notes retain the address and any unfinished work. The current view changes as the browser changes; older observations remain available in the archive.
