@@ -2,7 +2,7 @@
 
 The browser runs inside a dedicated Linux VM on an **Apple Silicon Mac**. The inference server can run on that Mac or another machine. This release contains source, setup scripts, tests, and the poster; the VM and model are downloaded separately.
 
-You need macOS with Virtualization save/restore support (macOS 14+), Xcode Command Line Tools, Node.js 24, Python 3.12+, CMake, and Lima. Keep the Mac unlocked while using VM snapshots. Allow at least 25 GiB free for the browser installation; downloading the public Q4 model and building its server needs roughly another 45 GiB. For local Q4 inference, use a machine with sufficient memory (64 GiB recommended), or run the inference server remotely.
+You need macOS with Virtualization save/restore support (macOS 14+), Xcode Command Line Tools, Node.js 24, Python 3.12+, CMake, and Lima. Keep the Mac unlocked while using VM snapshots. Allow at least 25 GiB free for the browser installation and roughly 45 GiB more for the compact model, inference build, and download reserve. The compact profile is intended for local Apple Silicon inference. You can also run inference remotely.
 
 ```sh
 xcode-select --install
@@ -37,7 +37,7 @@ Setup builds the native VM controller and installs Chromium and the browser adap
 
 ### 2. Start inference
 
-Build the pinned llama.cpp engine with the exact multimodal prefix-reuse patch, then download the public reference model:
+Build the pinned llama.cpp engine with the exact multimodal prefix-reuse patch, then download the compact Qwen model used in this project:
 
 ```sh
 npm run build:server
@@ -45,7 +45,7 @@ npm run download:model
 npm run serve
 ```
 
-Leave the server running. It listens on `127.0.0.1:18320` and writes `.local/server/endpoint.json` for the agent. Model downloads verify the pinned SHA-256 hashes and can resume interrupted transfers.
+Leave the server running. It listens on `127.0.0.1:18320` and writes `.local/server/endpoint.json` for the agent. The downloader verifies the weights, embedding sidecar, and vision projector against pinned SHA-256 hashes and resumes interrupted transfers. The [serving guide](serving.md) covers the public Q4 fallback and existing model files.
 
 For a Linux NVIDIA server, run `npm run build:server -- --cuda` with a CUDA toolchain installed. Connect from the Mac through an SSH tunnel; see [model serving](serving.md). A generic OpenAI-compatible endpoint is not sufficient: the agent uses the included engine's exact multimodal preparation API.
 

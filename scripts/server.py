@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import platform
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -15,7 +14,13 @@ import urllib.request
 ROOT = Path(__file__).resolve().parent.parent
 SERVING = ROOT / 'packages/browser-use-desktop/serving'
 MANIFEST = json.loads((SERVING / 'runtime-manifest.json').read_text())
-MODELS = json.loads((SERVING / 'model-manifest.json').read_text())
+PROFILES = {
+    'compact': 'compact-model-manifest.json',
+    'q4-reference': 'model-manifest.json',
+}
+MODEL_DIRECTORY = ROOT / '.local/models'
+REFERENCE_MODEL = 'Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf'
+REFERENCE_PROJECTOR = 'mmproj-Qwen4-35B-A3B-Q8_0.gguf'
 
 def sha(path):
     h = hashlib.sha256()
@@ -53,33 +58,86 @@ def build(a):
     run(config); run(['cmake', '--build', out / 'build', '--target', 'llama-server', '-j', a.jobs])
     print('Built', out / 'build/bin/llama-server')
 
+def model_profile(name):
+    path = SERVING / PROFILES[name]
+    checksum_key = 'compact_manifest_sha256' if name == 'compact' else 'model_manifest_sha256'
+    if sha(path) != MANIFEST[checksum_key]:
+        raise SystemExit(f'Model manifest checksum mismatch: {path.name}')
+    return path, json.loads(path.read_text())
+
+
+def model_directory(a):
+    if a.directory is not None:
+        return a.directory.resolve()
+    return MODEL_DIRECTORY / 'compact' if a.profile == 'compact' else MODEL_DIRECTORY
+
+
 def download(a):
-    if sha(SERVING / 'model-manifest.json') != MANIFEST['model_manifest_sha256']: raise SystemExit('Model manifest checksum mismatch')
-    for item in MODELS['files']:
+    manifest_path, manifest = model_profile(a.profile)
+    if not manifest['repo'] or not manifest['revision']:
+        raise SystemExit(f'The {a.profile} model does not have a pinned public download yet.')
+    for item in manifest['files']:
         if not item['rfilename'].startswith('mtp-'):
-            run([sys.executable, SERVING / 'parallel_download.py', item['rfilename'], '--directory', a.directory.resolve(), '--workers', a.workers])
+            run([sys.executable, SERVING / 'parallel_download.py', item['rfilename'],
+                 '--manifest', manifest_path, '--directory', model_directory(a),
+                 '--workers', a.workers])
+
 
 def serve(a):
-    model = (a.model or ROOT / '.local/models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf').resolve()
-    projector = (a.mmproj or ROOT / '.local/models/mmproj-Qwen4-35B-A3B-Q8_0.gguf').resolve()
-    binary = a.binary.resolve()
-    for f in [binary, model, projector] + ([a.ple.resolve()] if a.ple else []):
-        if not f.is_file(): raise SystemExit('Missing file: ' + str(f))
+    directory = model_directory(a)
+    compact = a.profile == 'compact' and a.model is None
+    if compact:
+        _, manifest = model_profile(a.profile)
+        files = {item['role']: item for item in manifest['files']}
+        selected = {}
+        for role, override in [('model', None), ('mmproj', a.mmproj), ('ple', a.ple)]:
+            item = files[role]
+            path = override or directory / item['rfilename']
+            if override is None and path.is_file() and path.stat().st_size != item['size']:
+                raise SystemExit(f'Unexpected file size: {path}. Verify the compact bundle with npm run download:model.')
+            selected[role] = path
+        model, projector, ple = selected['model'], selected['mmproj'], selected['ple']
+    else:
+        model = a.model or directory / REFERENCE_MODEL
+        projector = a.mmproj or directory / REFERENCE_PROJECTOR
+        if a.model and a.mmproj is None and a.directory is None:
+            projector = MODEL_DIRECTORY / REFERENCE_PROJECTOR
+        ple = a.ple
+
+    model, projector, binary = model.resolve(), projector.resolve(), a.binary.resolve()
+    ple = ple.resolve() if ple else None
+    model_files = [model, projector] + ([ple] if ple else [])
+    if not binary.is_file():
+        raise SystemExit(f'Missing inference server: {binary}. Run npm run build:server.')
+    for path in model_files:
+        if not path.is_file():
+            hint = f' Run npm run download:model -- --profile {a.profile}.' if a.model is None else ''
+            raise SystemExit(f'Missing model file: {path}.{hint}')
+    threads = a.threads if a.threads is not None else (4 if compact else 8)
+    batch = '1024' if compact else '512'
     slots = a.state.resolve() / 'slots'; slots.mkdir(parents=True, exist_ok=True)
     args = [binary, '-m', model, '--mmproj', projector, '--alias', 'browser-agent',
             '--host', '127.0.0.1', '--port', str(a.port), '--no-webui', '--no-context-shift', '--no-warmup',
-            '--parallel', '1', '--ctx-size', str(a.context), '--batch-size', '512', '--ubatch-size', '512',
-            '--threads', str(a.threads), '--threads-batch', str(a.threads), '--poll', '0', '--fit', 'off',
+            '--parallel', '1', '--ctx-size', str(a.context), '--batch-size', batch, '--ubatch-size', batch,
+            '--threads', str(threads), '--threads-batch', str(threads), '--poll', '0', '--fit', 'off',
             '-ngl', 'all', '--lazy-mode', 'on', '--cache-type-k', 'f16', '--cache-type-v', 'f16',
-            '--ctx-checkpoints', '2', '--cache-ram', '0', '--jinja', '--reasoning', 'off',
-            '--reasoning-effort', 'off', '--image-min-tokens', '1024', '--image-max-tokens', '2048',
+            '--ctx-checkpoints', '2', '--cache-ram', '0', '--jinja',
+            '--image-min-tokens', '1024', '--image-max-tokens', '2048',
             '--slots', '--slot-save-path', slots]
-    if a.ple: args += ['--ple', a.ple.resolve()]
+    if not compact:
+        args += ['--reasoning', 'off', '--reasoning-effort', 'off']
+    if ple:
+        args += ['--ple', ple]
     endpoint = a.state.resolve() / 'endpoint.json'
-    endpoint.write_text(json.dumps({'endpoint': f'http://127.0.0.1:{a.port}/v1/chat/completions', 'model': 'browser-agent'}, indent=2) + '\n')
+    endpoint_config = {'endpoint': f'http://127.0.0.1:{a.port}/v1/chat/completions', 'model': 'browser-agent'}
+    if compact:
+        endpoint_config.update(reasoningEffort='low', reasoningBudget=512, maxOutputTokens=6144)
+    endpoint.write_text(json.dumps(endpoint_config, indent=2) + '\n')
     os.chmod(endpoint, 0o600)
-    identity = {'binary': sha(binary), 'model': str(model), 'size': model.stat().st_size, 'mtime': model.stat().st_mtime_ns,
-                'projector': str(projector), 'context': a.context}
+    identity = {'binary': sha(binary), 'context': a.context, 'files': [
+        {'path': str(path), 'size': path.stat().st_size, 'mtime': path.stat().st_mtime_ns}
+        for path in model_files
+    ]}
     os.environ['LLAMA_EXACT_CACHE_IDENTITY'] = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     print('Endpoint configuration:', endpoint, flush=True)
     os.execv(str(binary), [str(x) for x in args])
@@ -87,7 +145,22 @@ def serve(a):
 p = argparse.ArgumentParser(description=__doc__)
 sub = p.add_subparsers(dest='command', required=True)
 b = sub.add_parser('build'); b.add_argument('--directory', type=Path, default=ROOT / '.local/engine'); b.add_argument('--cuda', action='store_true'); b.add_argument('--jobs', type=int, default=4); b.set_defaults(func=build)
-d = sub.add_parser('download'); d.add_argument('--directory', type=Path, default=ROOT / '.local/models'); d.add_argument('--workers', type=int, default=4); d.set_defaults(func=download)
-s = sub.add_parser('serve'); s.add_argument('--binary', type=Path, default=ROOT / '.local/engine/build/bin/llama-server'); s.add_argument('--model', type=Path); s.add_argument('--mmproj', type=Path); s.add_argument('--ple', type=Path); s.add_argument('--state', type=Path, default=ROOT / '.local/server'); s.add_argument('--port', type=int, default=18320); s.add_argument('--context', type=int, default=32768); s.add_argument('--threads', type=int, default=8); s.set_defaults(func=serve)
+d = sub.add_parser('download')
+d.add_argument('--profile', choices=PROFILES, default='compact')
+d.add_argument('--directory', type=Path)
+d.add_argument('--workers', type=int, default=4)
+d.set_defaults(func=download)
+s = sub.add_parser('serve')
+s.add_argument('--profile', choices=PROFILES, default='compact')
+s.add_argument('--directory', type=Path)
+s.add_argument('--binary', type=Path, default=ROOT / '.local/engine/build/bin/llama-server')
+s.add_argument('--model', type=Path)
+s.add_argument('--mmproj', type=Path)
+s.add_argument('--ple', type=Path)
+s.add_argument('--state', type=Path, default=ROOT / '.local/server')
+s.add_argument('--port', type=int, default=18320)
+s.add_argument('--context', type=int, default=32768)
+s.add_argument('--threads', type=int)
+s.set_defaults(func=serve)
 if __name__ == '__main__':
     a = p.parse_args(); a.func(a)

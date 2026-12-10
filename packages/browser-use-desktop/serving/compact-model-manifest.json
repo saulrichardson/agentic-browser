@@ -1,0 +1,30 @@
+{
+  "repo": null,
+  "revision": null,
+  "files": [
+    {
+      "role": "model",
+      "rfilename": "Qwen4-mm-mixed-2GiB.gguf",
+      "size": 19238485024,
+      "lfs": {
+        "sha256": "bd53c8ed5673fc10a70e4a36ec5f63c24b8c58e8456e3d583c9759fa0f54dabc"
+      }
+    },
+    {
+      "role": "ple",
+      "rfilename": "ple-Qwen4-IQ4_NL.gguf",
+      "size": 11520258272,
+      "lfs": {
+        "sha256": "cb5f30e4e75ec8ea7ce0b97d65b1953275d0895c373c40481b21f77597f13172"
+      }
+    },
+    {
+      "role": "mmproj",
+      "rfilename": "mmproj-Qwen4-35B-A3B-Q8_0.gguf",
+      "size": 614194208,
+      "lfs": {
+        "sha256": "a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491"
+      }
+    }
+  ]
+}

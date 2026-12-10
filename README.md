@@ -27,7 +27,7 @@ The instructions and task stay in place while notes and browser views update. Us
 
 ## Local deployment
 
-The browser runs in a dedicated Linux VM on Apple Silicon. The model can run on the same Mac through llama.cpp and Metal, with no model API fees. It can also use a compatible server on another machine. The source release includes the browser harness and serving integration; model weights and the VM image are separate downloads.
+The browser runs in a dedicated Linux VM on Apple Silicon. The model can run on the same Mac through llama.cpp and Metal, with no model API fees. It can also use a compatible server on another machine. The [quickstart](docs/setup.md) installs the browser VM and downloads the compact mixed-precision Qwen build used in the project, including the embedding sidecar and vision projector.
 
 ## Documentation
 

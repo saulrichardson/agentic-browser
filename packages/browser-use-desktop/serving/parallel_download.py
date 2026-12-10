@@ -17,12 +17,13 @@ ROOT = Path(__file__).resolve().parent
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('name')
+    p.add_argument('--manifest', type=Path, default=ROOT / 'model-manifest.json')
     p.add_argument('--directory', type=Path, default=ROOT / 'models')
     p.add_argument('--workers', type=int, default=4)
     p.add_argument('--chunk-mib', type=int, default=64)
     p.add_argument('--adopt-sequential-partial', action='store_true')
     a = p.parse_args()
-    manifest = json.loads((ROOT / 'model-manifest.json').read_text())
+    manifest = json.loads(a.manifest.read_text())
     spec = next(s for s in manifest['files'] if s['rfilename'] == a.name)
     a.directory.mkdir(parents=True, exist_ok=True)
     dest = a.directory / a.name
@@ -37,7 +38,8 @@ def main():
                 h.update(block)
         return h.hexdigest()
     if dest.exists():
-        assert dest.stat().st_size == spec['size'] and digest(dest) == spec['lfs']['sha256']
+        if dest.stat().st_size != spec['size'] or digest(dest) != spec['lfs']['sha256']:
+            raise SystemExit(f'Checksum or size mismatch: {dest}. Move this file aside and retry.')
         print('Already verified', dest.name, flush=True)
         return
     if state_path.exists():
