@@ -29,6 +29,7 @@ try{
  console.log('Installing pinned Browser Use dependencies and Chromium');
  await lima(['shell','browser','sudo','sh','-c',"rm -f /etc/resolv.conf; printf 'nameserver 1.1.1.1\\n' > /etc/resolv.conf; apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv libatomic1 && python3 -m venv /opt/browser-env && /opt/browser-env/bin/pip install playwright==1.61.0 && /opt/browser-env/bin/python -m playwright install --with-deps chromium && /opt/browser-env/bin/pip install -r /opt/browser/packages/browser-use-desktop/requirements.lock && sh /opt/browser/packages/browser-use-desktop/working/vm/guest-install.sh"]);
  await lima(['stop','browser']);
- await fs.mkdir(root+'/live');await fs.copyFile(root+'/control-token',root+'/live/control-token');for(const [from,to]of[['diffdisk','disk.raw'],['vz-efi','efi']])await run('/bin/cp',['-c',path.join(home,'browser',from),path.join(root,'live',to)]);
+ // Copy out the stopped Lima disk with a regular copy for the native VM runner.
+ await fs.mkdir(root+'/live');await fs.copyFile(root+'/control-token',root+'/live/control-token');for(const [from,to]of[['diffdisk','disk.raw'],['vz-efi','efi']])await run('/bin/cp',['-p',path.join(home,'browser',from),path.join(root,'live',to)]);
  console.log('Provisioned '+root+'; launch with npm run agent');
 }finally{await lima(['stop','browser']).catch(()=>{});await log.close();}

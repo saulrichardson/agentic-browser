@@ -2,7 +2,7 @@
 
 The browser agent uses the included llama.cpp patch for exact text-and-image prefix preparation. Build from the pinned source with `npm run build:server`. On Linux with an NVIDIA CUDA toolkit, add `-- --cuda`. CMake, a C++ compiler, and Python 3.12+ are required. The browser VM still runs on the Mac.
 
-`npm run download:model` downloads the compact mixed-precision Qwen4-35B-A3B build used in Agentic Browser, its PLE embedding sidecar, and its Q8 vision projector into `.local/models/compact/`. The three files total 29.2 GiB. The downloader resumes partial files and checks SHA-256 against the pinned manifest. It keeps a 10 GiB disk reserve during the download.
+`npm run download:model` downloads the compact mixed-precision Qwen4-35B-A3B build used in Agentic Browser, its PLE embedding sidecar, and its Q8 vision projector into `.local/models/compact/`. The [published model bundle](https://huggingface.co/saulrichardson/agentic-browser-qwen4-35b-a3b-gguf/tree/0fd199813b75a4d0a450cc1241e7afafa4b85e4f) totals 29.2 GiB. The downloader resumes partial files and checks SHA-256 against the pinned manifest. It keeps a 10 GiB disk reserve during the download.
 
 ## Local server
 

@@ -28,5 +28,5 @@
   "checkpoint_policy": "explicit-notes-plus-first-following-complete-media; changed-explicit-plan-recomputes",
   "prefill_partition_policy": "fixed-batch-cuts-and-explicit-notes-media-fences; no-moving-automatic-cuts",
   "live_generated_state_reuse": false,
-  "compact_manifest_sha256": "ca900f9dda6e6272cd85a527879f3b1d5e2508a845d0b92e3d9940ae9449d206"
+  "compact_manifest_sha256": "e559d891c6bd5f295f406adf9f1a326f6db4e32c7b2baaf19b4e19335c672725"
 }

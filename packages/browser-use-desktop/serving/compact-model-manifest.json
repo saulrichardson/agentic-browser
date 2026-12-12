@@ -1,6 +1,6 @@
 {
-  "repo": null,
-  "revision": null,
+  "repo": "saulrichardson/agentic-browser-qwen4-35b-a3b-gguf",
+  "revision": "0fd199813b75a4d0a450cc1241e7afafa4b85e4f",
   "files": [
     {
       "role": "model",
